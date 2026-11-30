@@ -13,6 +13,7 @@ Open design points to revisit before they are finalized in a checkpoint or the f
 | 5 | Tree-of-Thought claim search: provisional thresholds, weights and budget | Checkpoint 4.1 | Provisional, to calibrate |
 | 6 | Safety design: details of the guardrails and metrics added in 6.1 | Checkpoint 6.1 | Open, to solve |
 | 7 | Re-checks: refreshing previously verified information when new filings arrive | Feedback on Checkpoint 5.1 | Open, to solve |
+| 8 | Reliability of the evaluation itself, and correcting stored information found to be wrong | Feedback on Checkpoint 6.1 | Open, to solve |
 
 ---
 
@@ -201,3 +202,46 @@ The checkpoint names these items but doesn't yet define how they behave.
 - **Earlier evidence.** If the new filing says nothing on a claim, does last quarter's verified passage still count? Or does the claim become "insufficient evidence" for the new period, in line with the 3.1 rule that search never falls back to older filings?
 - **Report.** How does "what changed since your last check" mark refreshed items against carried-forward ones?
 - **Evaluation.** Add a golden-set case in which a new filing restates an earlier figure. The expected behavior still needs to be decided by the answers above.
+
+---
+
+## 8. Reliability of the evaluation itself, and correcting stored information found to be wrong
+
+**Source:** feedback on Checkpoint 6.1 (recorded Nov 29, 2026): "As a further consideration, think about how you will establish the reliability of your evaluation process itself. For example, how will you handle cases where two experienced analysts arrive at different verdicts based on the same evidence? You could also explore how previously stored information should be reviewed when a later verification identifies an error. Addressing these situations would further strengthen the dependability of your agent over repeated use."
+
+### 8a. Reliability of the evaluation process
+
+**What the design says now:**
+- The golden set is scored against *my* reference readings, claim sets and verdicts (Checkpoints 4.1 and 6.1; #5).
+- The groundedness judge is trusted only after it agrees with *my* labels (Checkpoint 6.1).
+- Module 6 measures a judge by its agreement with experts (agreement rate and Cohen's κ) and re-checks it on every change.
+
+**The gap.** Every reference label comes from one person. If two experienced analysts can reach different verdicts from the same evidence, a single reference verdict partly measures my opinion, and the "verdict agreement" metric can't tell a system error from honest disagreement.
+
+**Why it matters.** The verdict rubric (#1) is meant to make the verdict follow from the claim scores, so analysts who disagree are really disagreeing about the claim scores or the evidence. Disagreement then points to a rule that is under-specified. Module 6 lists under-specified policies as a common failure: two checks disagree on the same answer.
+
+**Open questions to resolve when revisiting:**
+- **Who labels.** Do I label the golden set alone, or does a second analyst label some or all of it?
+- **Measuring agreement.** Which measure decides whether the labels are reliable enough to evaluate against? Module 6 uses agreement rate and Cohen's κ.
+- **When analysts disagree:**
+  - Is the case settled by discussion, kept with both labels, or left out of the verdict metric?
+  - Does each disagreement lead to a sharper claim-level rule in #1?
+- **Confidence.** Should a case on which experts disagree ever be allowed to receive High confidence (#1)?
+- **Over time.** When the rubric, prompts or judge change, are the reference labels re-checked, as Module 6 does for judge drift?
+
+### 8b. Reviewing stored information when a later check finds an error
+
+**What the design says now:**
+- Learned facts are saved only after the Fact-Checker verifies them, and only by code at the end of a run, never by an agent mid-loop (#3, Checkpoint 5.1).
+- Episodic memory keeps past checks: claim results, verdicts, confidence and the investor's decisions (Checkpoint 2.1).
+- Each run is logged under one trace ID (Checkpoint 6.1).
+- #7 covers refreshing information when a new filing arrives.
+
+**The gap.** Verification at save time can still be wrong. The design doesn't say what happens when a later check shows that a saved fact, or a past result built on it, was wrong. A wrong fact is reused on every later check (#3), and past verdicts that used it stay in the investor's history.
+
+**Open questions to resolve when revisiting:**
+- **Correct or supersede.** Is the wrong fact edited in place, or marked superseded with the reason, so the history stays auditable?
+- **Finding what it touched.** How are the past runs and verdicts that used the fact found? Through their trace IDs?
+- **Past verdicts.** Are affected verdicts re-run, or flagged? Is the investor told when a past verdict would change?
+- **Who may correct memory.** Is it code only, after the Fact-Checker confirms the correction, in line with the #3 rule?
+- **Learning from it.** Does each such error become a golden-set test, as in the 6.1 closed loop?
