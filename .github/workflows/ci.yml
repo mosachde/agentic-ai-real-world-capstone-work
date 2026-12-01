@@ -1,0 +1,20 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test-and-gate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: code
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Unit and end-to-end tests (offline, fake LLM)
+        run: python -m pytest tests -q
+      - name: Evaluation release gate (replay mode, no API key)
+        env:
+          THESIS_CHECK_LLM_MODE: replay
+        run: python -m evals.run_evals --mode replay --gate
