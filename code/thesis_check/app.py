@@ -1,17 +1,25 @@
 """Streamlit page for Thesis Check: the same graph as the CLI, with on-screen approvals.
 
   cd code && .venv/bin/streamlit run thesis_check/app.py
+
+"Scripted demo" mode needs no API key: model answers are canned (demo/offline_demo.py),
+the filing passage is synthetic, and NVIDIA's XBRL figures are real (SEC cache).
 """
 
 from __future__ import annotations
 
 import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))  # run from any folder: import the package and demo
 
 import streamlit as st
 from langgraph.types import Command
 
 from thesis_check.agents import Ctx
 from thesis_check.cli import PROFILES
+from thesis_check.config import RUNS_DIR
 from thesis_check.graph import build
 from thesis_check.llm import LLM
 from thesis_check.memory import Memory
@@ -29,18 +37,33 @@ with st.sidebar:
     st.write(f"**{prof['investor']['name']}**: {prof['investor']['description']}")
     ticker = st.text_input("Ticker", prof["ticker"])
     thesis = st.text_area("Thesis", prof["thesis"], height=100)
-    mode = st.selectbox("LLM mode", ["replay", "auto", "live"],
-                        help="replay: recorded responses only, no API key. auto: replay when recorded, else call Claude.")
+    mode = st.selectbox("LLM mode", ["scripted demo", "replay", "auto", "live"],
+                        help="scripted demo: canned model answers, no API key. replay: recorded Claude responses only, "
+                             "no API key. auto: replay when recorded, else call Claude. live: always call Claude.")
     start = st.button("Run check", type="primary")
 
 ss = st.session_state
+if mode == "scripted demo":
+    st.info("Scripted demo: model answers are canned for Priya's NVIDIA thesis and the outlook passage is synthetic. "
+            "The workflow, guardrails, checks and NVIDIA's XBRL figures are real.")
+
 if start:
     if ss.get("tools"):
         ss["tools"].close()
-    trace = Trace()
-    ss["tools"] = McpTools()
-    ss["ctx"] = Ctx(llm=LLM(trace, cassette=name, mode=mode), tools=ss["tools"], trace=trace, memory=Memory(),
-                    ticker=ticker.upper())
+    if mode == "scripted demo":
+        from demo.offline_demo import SYNTHETIC_OUTLOOK, ScriptedLLM, demo_tools
+        trace = Trace(out_dir=RUNS_DIR / "demo")
+        ss["tools"] = demo_tools(SYNTHETIC_OUTLOOK)
+        llm, memory = ScriptedLLM(trace), Memory(trace.dir / "memory.sqlite")
+    else:
+        from thesis_check import filings
+        if not filings.index_ready(ticker.upper()):
+            with st.spinner("Building the filing index from the cache (first run only)..."):
+                filings.build_index(ticker.upper(), log=lambda *_: None)
+        trace = Trace()
+        ss["tools"] = McpTools()
+        llm, memory = LLM(trace, cassette=name, mode=mode), Memory()
+    ss["ctx"] = Ctx(llm=llm, tools=ss["tools"], trace=trace, memory=memory, ticker=ticker.upper())
     ss["graph"] = build(ss["ctx"])
     ss["cfg"] = {"configurable": {"thread_id": trace.trace_id}, "recursion_limit": 60}
     with st.spinner("Intake and claim search (Tree-of-Thought)..."):

@@ -102,10 +102,9 @@ def search(ctx: Ctx, thesis: str, stated_numbers: List[float], periods: dict,
             if res.probes >= BUDGETS.tot_tool_probes:
                 return False
             res.probes += 1
-            out = ctx.tools.call("probe_testable", {"ticker": ctx.ticker, "source": c.source, "metric": c.metric,
-                                                    "query": c.search_hint, "period": c.period})
-            ctx.trace.tool(agent="thesis_analyst.gates", name="probe_testable", args={"metric": c.metric, "source": c.source},
-                           result_summary=json.dumps(out), latency_s=0.0)
+            out = ctx.call_tool("thesis_analyst.gates", "probe_testable",
+                                {"ticker": ctx.ticker, "source": c.source, "metric": c.metric,
+                                 "query": c.search_hint, "period": c.period})
             probe_cache[key] = bool(out.get("found"))
         return probe_cache[key]
 

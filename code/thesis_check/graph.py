@@ -101,7 +101,7 @@ def build(ctx: Ctx):
         if hits:
             return _stop("Stopped for review", f"Injected instructions found in the thesis: {hits}")
         info = intake.classify(ctx, ctx.ticker, state["thesis"])
-        periods = ctx.tools.call("latest_periods", {"ticker": ctx.ticker})
+        periods = ctx.call_tool("supervisor", "latest_periods", {"ticker": ctx.ticker})
         facts = ctx.memory.data_facts(ctx.ticker) if ctx.memory else {}
         out = {"status": "running", "stated_numbers": info.stated_numbers, "periods": periods, "data_facts": facts,
                "pending": [], "rework_used": {}, "requested": [], "failed_final": [], "notes": {}}

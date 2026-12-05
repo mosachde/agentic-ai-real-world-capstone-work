@@ -38,14 +38,16 @@ def check_evidence(ctx: Ctx, claim: Claim, item: EvidenceItem, periods: dict) ->
                              reason=f"wrong period: {latest.fiscal_label}, latest XBRL quarter is {expected}")
         bad = []
         for f in item.series:
-            r = ctx.tools.call("verify_figure", {"ticker": ctx.ticker, "metric": f.metric, "fiscal_label": f.fiscal_label,
-                                                 "value": f.value, "unit": f.unit})
+            r = ctx.call_tool("fact_checker", "verify_figure", {"ticker": ctx.ticker, "metric": f.metric,
+                                                                "fiscal_label": f.fiscal_label, "value": f.value,
+                                                                "unit": f.unit})
             if not r.get("ok"):
                 bad.append(f"{f.fiscal_label}: {r.get('reason')}")
         return FactCheck(item_id=item.id, claim_id=claim.id, ok=not bad,
                          reason="all figures match XBRL" if not bad else "; ".join(bad))
     # passage
-    r = ctx.tools.call("verify_quote", {"chunk_id": item.passage.chunk_id, "quote": item.quote, "value": item.value})
+    r = ctx.call_tool("fact_checker", "verify_quote",
+                      {"chunk_id": item.passage.chunk_id, "quote": item.quote, "value": item.value})
     if not r.get("found"):
         return FactCheck(item_id=item.id, claim_id=claim.id, ok=False, reason="quote not found in the cited passage")
     if r.get("fiscal_label") != expected:

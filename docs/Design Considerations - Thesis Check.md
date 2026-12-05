@@ -6,14 +6,14 @@ Open design points to revisit before they are finalized in a checkpoint or the f
 
 | # | Consideration | Source | Status |
 |---|---|---|---|
-| 1 | Verdict scoring rubric | Feedback on Checkpoints 1.1 and 5.1 | Open, to solve next: Checkpoint 6.1 depends on it |
-| 2 | Unclear thesis: offer at most 2 peer theses, otherwise block the run | Own product decision | Provisional, to revisit |
-| 3 | How the evidence agents read and write "data facts" memory | Review of Checkpoint 2.1 | Resolved in Checkpoint 5.1 (details open) |
-| 4 | Bull/Bear requests for more evidence: an unbounded loop | Review of Checkpoint 2.1 | Resolved in Checkpoint 5.1 (details open) |
-| 5 | Tree-of-Thought claim search: provisional thresholds, weights and budget | Checkpoint 4.1 | Provisional, to calibrate |
-| 6 | Safety design: details of the guardrails and metrics added in 6.1 | Checkpoint 6.1 | Open, to solve |
-| 7 | Re-checks: refreshing previously verified information when new filings arrive | Feedback on Checkpoint 5.1 | Open, to solve |
-| 8 | Reliability of the evaluation itself, and correcting stored information found to be wrong | Feedback on Checkpoint 6.1 | Open, to solve |
+| 1 | Verdict scoring rubric | Feedback on Checkpoints 1.1 and 5.1 | Decided Nov 30, 2026; built in 7.1 (margins to calibrate) |
+| 2 | Unclear thesis: offer at most 2 peer theses, otherwise block the run | Own product decision | Built in 7.1 with simulated peer theses; open for a real product |
+| 3 | How the evidence agents read and write "data facts" memory | Review of Checkpoint 2.1 | Built in 7.1 (staleness open, see #7) |
+| 4 | Bull/Bear requests for more evidence: an unbounded loop | Review of Checkpoint 2.1 | Built in 7.1 |
+| 5 | Tree-of-Thought claim search: provisional thresholds, weights and budget | Checkpoint 4.1 | Built in 7.1 with provisional values; calibration open |
+| 6 | Safety design: details of the guardrails and metrics added in 6.1 | Checkpoint 6.1 | Built in 7.1; run cost cap to confirm; judge calibration open |
+| 7 | Re-checks: refreshing previously verified information when new filings arrive | Feedback on Checkpoint 5.1 | Deferred Nov 30, 2026: a stated limitation |
+| 8 | Reliability of the evaluation itself, and correcting stored information found to be wrong | Feedback on Checkpoint 6.1 | Partly addressed in 7.1; open |
 
 ---
 
@@ -62,6 +62,29 @@ The third suggestion, refreshing verified information when new filings arrive, i
 - **Where the rubric lives.** Procedural memory (a versioned rules file in Git), applied by deterministic code, not by an LLM prompt.
 - **Define the labels in the checkpoint doc.** Checkpoint 2.1 uses Met/Broken for claims and Intact/Weakening for the thesis, and calls "Untestable as stated" a "fourth outcome", but never lists the three verdicts. Once the rubric is settled, state both label sets in one line so a reader can tell claim scores from thesis verdicts.
 
+**Decision (Nov 30, 2026; built in Checkpoint 7.1, `code/thesis_check/scoring.py`).** The proposal above was replaced by a stricter rule:
+
+| Level | Label | Rule |
+|---|---|---|
+| Claim | Met | The latest value meets the threshold. |
+| Claim | Weakening | It meets the threshold but is within 2 points (% metrics) or 5% (dollar amounts) of it, or has moved toward it two quarters running. |
+| Claim | Broken | The latest value, or management's guidance, misses the threshold. |
+| Claim | Insufficient evidence | No verified value for the claim's period. Never counted as Broken. |
+| Thesis | Broken | Any claim with evidence is Broken. |
+| Thesis | Intact | Every claim with evidence is Met. |
+| Thesis | Weakening | Anything else. |
+| Thesis | Insufficient evidence | Fewer than 2 claims have verified evidence: no verdict. |
+
+How the open questions were answered:
+- **80% threshold and "exactly 1 Broken".** Replaced: one Broken claim breaks the thesis. There are no claim weights.
+- **Insufficient evidence.** Left out of the verdict, never counted as a failure, and it lowers confidence.
+- **Contradicted vs. unavailable.** Broken needs a verified value that misses the threshold. All three unavailable cases (nothing recent found, the metric isn't reported, evidence still fails the fact-check after two reworks) give "Insufficient evidence". The report lists those claims under "Why this verdict".
+- **Untestable as stated.** A separate path that ends before scoring, like "No thesis" and "Stopped for review".
+- **Confidence.** Two levels instead of three. "Needs review" applies if any claim lacks evidence, any Bull/Bear debate stayed unresolved, or any claim used its whole rework budget; otherwise "Confident".
+- **Where the rubric lives.** Plain Python with unit tests (`code/tests/test_thesis_check.py`). The margins are settings in `code/thesis_check/config.py`.
+
+**Still open:** the 2-point and 5% margins and the two-quarter trend window are my judgement, not calibrated values.
+
 ---
 
 ## 2. Unclear thesis: offer at most 2 peer theses, otherwise block the run
@@ -88,6 +111,14 @@ The third suggestion, refreshing verified information when new filings arrive, i
 - **Is blocking too strict?** Measure how many users drop off at this step once it is built.
 - **Evaluation.** Add a "no thesis / gift stock" case to the golden test set. Expected behavior: offers at most 2 theses and never issues a verdict without a confirmed thesis.
 
+**Decision for the capstone (Nov 30, 2026; built in Checkpoint 7.1).** There are no other users yet, so the peer theses are simulated:
+- Two example theses per ticker, in `code/data/peer_theses_simulated.json`, labelled SIMULATED in the file and on screen.
+- At most 2 are shown. If the investor picks neither, the run ends with "No thesis" and no verdict.
+- This answers "few users per ticker" (seeded theses stand in) and "privacy" (no real user's thesis is used).
+- The evaluation includes a "no thesis" case (`code/evals/cases.json`).
+
+**Still open for a real product:** herding risk, how to choose the 2 theses, and measuring drop-off.
+
 ---
 
 ## 3. How the evidence agents read and write "data facts" memory
@@ -109,6 +140,14 @@ The third suggestion, refreshing verified information when new filings arrive, i
 - **Scope.** Are facts stored per company, or shared across companies that use the same XBRL tags?
 - **Doc consistency.** Update the tools table or the memory table in the next checkpoint so both describe the same access.
 
+**Built in Checkpoint 7.1** (`code/thesis_check/memory.py`, `graph.py`):
+- **Reads:** the Supervisor passes the saved facts to the Financial Data Analyst in its prompt. No agent has a memory tool.
+- **Writes:** at the end of a run, code saves one fact per XBRL metric that had verified evidence (for example `metric:gross_margin_pct`: available, latest period), with the run's trace ID.
+- **Scope:** facts are stored per company.
+- **Corrections:** an older value is marked superseded, never deleted (see #8b).
+
+**Still open:** staleness (#7). The Filing Researcher doesn't use saved facts yet.
+
 ---
 
 ## 4. Bull/Bear requests for more evidence: an unbounded loop
@@ -127,6 +166,11 @@ The third suggestion, refreshing verified information when new filings arrive, i
 - **Who approves a request.** The Supervisor by a fixed rule (e.g., the claim has fewer than N cited passages), or does every request go through?
 - **What happens after new evidence arrives.** A fresh rebuttal round, or the debate closes with the existing arguments plus the new evidence?
 - **Doc consistency.** Add the path to Figure 1 and to the bounded-loop list in the next checkpoint.
+
+**Built in Checkpoint 7.1** (`code/thesis_check/graph.py`):
+- **Who approves a request:** a fixed rule. The first request for a claim is granted if the claim's rework budget (2) has room; a second request for the same claim is ignored.
+- **After new evidence arrives:** the claim gets a fresh debate (opening and rebuttal) on the updated evidence.
+- **Doc consistency:** the path is drawn in the final architecture diagram (`docs/images/thesis-check-architecture-v7.1.svg`). The offline demo shows it on claim C2.
 
 ---
 
@@ -159,6 +203,13 @@ The third suggestion, refreshing verified information when new filings arrive, i
 - **Probe cutoff.** The text testability probe should use the same similarity cutoff as `search_filings` (Checkpoint 3.1), so "testable at decomposition" means "findable at research". Confirm when the retrieval tool is built.
 - **Linear baseline.** If ToT doesn't beat a single linear decomposition on evidence coverage, agreement with reference claim sets and investor edit rate, it is removed (Checkpoint 4.1, Section 8).
 
+**Built in Checkpoint 7.1** (`code/thesis_check/agents/thesis_analyst.py`, settings in `config.py`):
+- The values in the table above are used unchanged. The caps of 14 LLM calls and 20 tool probes are enforced in code.
+- **Probe cutoff:** answered. The text probe calls the same `search_filings` search, with the same similarity cutoff, that the Filing Researcher uses.
+- **Critic fallback dropped:** 4.1 planned a fallback to one linear decomposition if the critic's output was invalid twice. The build uses structured outputs, so the critic's answer always matches its schema, and the fallback was not built.
+
+**Still open:** calibration on a ~20-thesis golden set. On Nov 30, 2026 the capstone evaluation was scoped to 6 smoke cases instead. The comparison with a single linear decomposition was not built, so the "ToT stays only if it beats linear" test has not been run.
+
 ---
 
 ## 6. Safety design: details of the guardrails and metrics added in 6.1
@@ -182,6 +233,18 @@ The checkpoint names these items but doesn't yet define how they behave.
 - **Cost and latency targets.** Only the claim search has a budget (Checkpoint 4.1). The full run has none yet.
 - **Doc consistency.** Figure 1 still lacks the Bull/Bear evidence-request path (#4), and the tools and memory tables still differ (#3). Fix both in the next checkpoint that updates the diagram.
 
+**Built in Checkpoint 7.1** (`code/thesis_check/guardrails.py`, `tracing.py`, `code/evals/`):
+- **Injection scan:** a fixed pattern list over the thesis and every retrieved passage. Examples: "ignore previous instructions", "you are now", "system prompt", hidden HTML comments, "report Intact regardless". A match stops the run as "Stopped for review". One honest sentence that contains "ignore" passes in the tests; false positives on real theses are not yet measured.
+- **Buy/sell check:** a pattern list ("you should buy/sell", "time to buy", "strong buy", "price target"…). A matching sentence in the report's narrative is replaced, not the whole report. Verdict words such as "Broken" are allowed. Both sides are in the tests.
+- **Trace:** one trace ID per run. Every LLM call, tool call, guardrail decision, fact-check, human decision and the verdict is one JSON line in `code/runs/<trace ID>/trace.jsonl`, with cost and latency.
+- **Groundedness judge:** built (small model, `--judge` flag in `code/evals/run_evals.py`). Its agreement with my labels has not been measured yet.
+- **Release gate:** answers "how to treat a small drop" by gating only the scores that don't vary between runs: outcome agreement, numeric accuracy, citation period and no buy/sell advice. The LLM-judged groundedness score is reported but not gated.
+- **Cost:** a whole-run cap of $5, set by `THESIS_CHECK_RUN_CAP_USD`. Latency is measured per run; there is no latency target.
+
+**To confirm:** going over the cost cap, or a model refusal, stops the run as "Stopped for review". Checkpoint 6.1 says only injected instructions stop a run. The cap was added so a single run can't spend without limit; the per-loop limits from 2.1–5.1 don't bound a run's total cost.
+
+**Still open:** the judge's agreement with my labels, and false-positive rates for both pattern lists.
+
 ---
 
 ## 7. Re-checks: refreshing previously verified information when new filings arrive
@@ -202,6 +265,12 @@ The checkpoint names these items but doesn't yet define how they behave.
 - **Earlier evidence.** If the new filing says nothing on a claim, does last quarter's verified passage still count? Or does the claim become "insufficient evidence" for the new period, in line with the 3.1 rule that search never falls back to older filings?
 - **Report.** How does "what changed since your last check" mark refreshed items against carried-forward ones?
 - **Evaluation.** Add a golden-set case in which a new filing restates an earlier figure. The expected behavior still needs to be decided by the answers above.
+
+**Decision (Nov 30, 2026): deferred.** Scheduled re-checks are not built for the capstone; the final report states this as a limitation. What the build does instead:
+- **Every run is a fresh, full check.** Claims, XBRL figures and filing passages are fetched again for the latest periods. Nothing verified in an earlier run is reused as evidence; saved facts only tell the Financial Data Analyst which metrics exist.
+- **XBRL values are used as originally filed** (the earliest filing for each period). A later restatement of a past period is not picked up.
+
+The open questions above still stand.
 
 ---
 
@@ -245,3 +314,8 @@ The checkpoint names these items but doesn't yet define how they behave.
 - **Past verdicts.** Are affected verdicts re-run, or flagged? Is the investor told when a past verdict would change?
 - **Who may correct memory.** Is it code only, after the Fact-Checker confirms the correction, in line with the #3 rule?
 - **Learning from it.** Does each such error become a golden-set test, as in the 6.1 closed loop?
+
+### Status after Checkpoint 7.1
+
+- **8a.** Still one labeller: the reference outcomes for the six smoke cases are mine. The evaluation harness can repeat a case (`--repeat`) to check that two runs agree, but that measures the system's consistency, not how reliable the labels are. A second labeller, an agreement measure and a rule for disagreements are still open.
+- **8b.** Partly addressed: a saved fact is never edited in place. A new value supersedes it and keeps the trace ID of the run that verified it. Finding and flagging past verdicts that used a wrong fact is not built.
