@@ -6,7 +6,7 @@ CMU Executive Education, *Agentic AI and Applications*, capstone project by Mohi
 
 > **Status: v7.1, capstone final.** The full multi-agent system is built and runs end to end: eight agents in a LangGraph workflow, Tree-of-Thought claim search, ReAct evidence agents behind an MCP tool server, a Fact-Checker, rule-based verdicts, guardrails, tracing, memory, two human checkpoints, a command line and a Streamlit page. The final evaluation is a scripted suite on dummy data (scripted model answers, synthetic filing passages, NVIDIA's real XBRL figures): 10 of 10 cases and 4 of 4 fault-injection cases pass, run in CI on every push ([Evaluation](#evaluation)). A live evaluation with Claude on real filing text is the next step.
 
-**Capstone submission:** [Capstone-Project-AI-CMU-Mohit-Sachdeva/](Capstone-Project-AI-CMU-Mohit-Sachdeva/) holds the final report (PDF), the design decisions (PDF), the architecture diagram, the presentation and the video link.
+**Capstone submission:** [Capstone-Project-AI-CMU-Mohit-Sachdeva/](Capstone-Project-AI-CMU-Mohit-Sachdeva/) holds the final report (PDF), the design decisions (PDF), the STP and positioning document (PDF), the architecture diagram, the presentation and the video link. Its own README lists each file.
 
 ## The problem
 
@@ -167,7 +167,7 @@ python -m evals.run_evals --mode auto --judge --baselines   # live run with an A
 ```text
 .
 ├── README.md
-├── Capstone-Project-AI-CMU-Mohit-Sachdeva/   # submission: report PDF, design decisions PDF, architecture, slides, video link
+├── Capstone-Project-AI-CMU-Mohit-Sachdeva/   # submission: README, report PDF, design decisions PDF, STP PDF, architecture, slides, video link
 ├── .github/workflows/ci.yml           # tests, all demo scenarios and the eval release gate on every push
 ├── docs/
 │   ├── Capstone Final Report - Thesis Check.md   # final report, ~1,300 words (also as .docx and .pdf)
