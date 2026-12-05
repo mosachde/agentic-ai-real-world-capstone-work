@@ -143,7 +143,7 @@ python -m evals.run_evals --mode scripted --repeat 2 --gate   # $0, no key; what
 
 Latest results: [code/evals/results/scripted_latest.json](code/evals/results/scripted_latest.json). The GitHub Actions workflow runs the tests, all ten demo scenarios and the release gate on every push; the gate fails if any score drops below [code/evals/scripted_baseline.json](code/evals/scripted_baseline.json).
 
-**What it found:** debate arguments that cited rejected evidence still reached the report (fixed: they are now removed and listed), and the verdict can rest on driver claims when the outcome claim has no verified value (open; see the [final report](docs/Capstone%20Final%20Report%20-%20Thesis%20Check.md), Section 7).
+**What it found:** debate arguments that cited rejected evidence still reached the report (fixed: they are now removed and listed), and the verdict can rest on driver claims when the outcome claim has no verified value (open; see the [full report](docs/Capstone%20Final%20Report%20-%20Thesis%20Check%20%28full%20version%29.md), Section 7).
 
 **What it does not measure:** how well Claude reads filings, chooses claims or argues. The live harness is built for that: six cases in [code/evals/cases.json](code/evals/cases.json), an LLM groundedness judge, two baselines (prompt-only Claude and the course starter agent) and record/replay:
 
@@ -167,7 +167,8 @@ python -m evals.run_evals --mode auto --judge --baselines   # live run with an A
 ├── README.md
 ├── .github/workflows/ci.yml           # tests, all demo scenarios and the eval release gate on every push
 ├── docs/
-│   ├── Capstone Final Report - Thesis Check.md   # final report (also as .docx and .pdf)
+│   ├── Capstone Final Report - Thesis Check.md   # final report, ~1,300 words (also as .docx and .pdf)
+│   ├── Capstone Final Report - Thesis Check (full version).md   # the same 10 sections in full detail
 │   ├── Capstone Checkpoint 1.1 … 5.1  # design checkpoints (problem, agents, retrieval, ToT, multi-agent)
 │   ├── Checkpoint 6.1 Submission.md   # guardrails, evaluation, human oversight
 │   ├── Design Considerations - Thesis Check.md   # design decisions and open questions, #1–#10
@@ -204,7 +205,7 @@ python -m evals.run_evals --mode auto --judge --baselines   # live run with an A
 | v4.1 | [4.1 Tree-of-Thought](docs/Capstone%20Checkpoint%204.1%20-%20Tree-of-Thought%20Reasoning%20v2.md) | Beam search over readings and claim sets, gates, critic rubric, tie policy |
 | v5.1 | [5.1 Multi-agent](docs/Capstone%20Checkpoint%205.1%20-%20Multi-Agent%20Design.md) | Eight agents, hybrid coordination, scoped run state, capped loops |
 | v6.1 | [6.1 Safety](docs/Checkpoint%206.1%20Submission.md) | Guardrails at four gates, evaluation metrics, human-intervention rules |
-| v7.1 | [Final report](docs/Capstone%20Final%20Report%20-%20Thesis%20Check.md) | The system above; decisions recorded in [Design Considerations](docs/Design%20Considerations%20-%20Thesis%20Check.md) |
+| v7.1 | [Final report](docs/Capstone%20Final%20Report%20-%20Thesis%20Check.md) ([full version](docs/Capstone%20Final%20Report%20-%20Thesis%20Check%20%28full%20version%29.md)) | The system above; decisions recorded in [Design Considerations](docs/Design%20Considerations%20-%20Thesis%20Check.md) |
 
 ## Limitations
 
