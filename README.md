@@ -6,6 +6,8 @@ CMU Executive Education, *Agentic AI and Applications*, capstone project by Mohi
 
 > **Status: v7.1, capstone final.** The full multi-agent system is built and runs end to end: eight agents in a LangGraph workflow, Tree-of-Thought claim search, ReAct evidence agents behind an MCP tool server, a Fact-Checker, rule-based verdicts, guardrails, tracing, memory, two human checkpoints, a command line and a Streamlit page. The final evaluation is a scripted suite on dummy data (scripted model answers, synthetic filing passages, NVIDIA's real XBRL figures): 10 of 10 cases and 4 of 4 fault-injection cases pass, run in CI on every push ([Evaluation](#evaluation)). A live evaluation with Claude on real filing text is the next step.
 
+**Capstone submission:** [Capstone-Project-AI-CMU-Mohit-Sachdeva/](Capstone-Project-AI-CMU-Mohit-Sachdeva/) holds the final report (PDF), the design decisions (PDF), the architecture diagram, the presentation and the video link.
+
 ## The problem
 
 Investors are predictably biased. They hold losing stocks too long hoping to break even, sell winners too early to lock in gains (the disposition effect), and look for information that confirms what they already believe. A key contributor is that the original reason for buying ("margins will expand because of the cloud shift") is rarely written down or re-tested as new evidence arrives in 10-Q and 10-K filings and earnings releases. Professionals have investment committees to push back; individual investors don't.
@@ -165,6 +167,7 @@ python -m evals.run_evals --mode auto --judge --baselines   # live run with an A
 ```text
 .
 ├── README.md
+├── Capstone-Project-AI-CMU-Mohit-Sachdeva/   # submission: report PDF, design decisions PDF, architecture, slides, video link
 ├── .github/workflows/ci.yml           # tests, all demo scenarios and the eval release gate on every push
 ├── docs/
 │   ├── Capstone Final Report - Thesis Check.md   # final report, ~1,300 words (also as .docx and .pdf)
@@ -172,6 +175,7 @@ python -m evals.run_evals --mode auto --judge --baselines   # live run with an A
 │   ├── Capstone Checkpoint 1.1 … 5.1  # design checkpoints (problem, agents, retrieval, ToT, multi-agent)
 │   ├── Checkpoint 6.1 Submission.md   # guardrails, evaluation, human oversight
 │   ├── Design Considerations - Thesis Check.md   # design decisions and open questions, #1–#10
+│   ├── Design Decisions - Thesis Check.md        # the decisions only (source of the submission PDF)
 │   ├── STP and Positioning - Thesis Check.md
 │   ├── Self-study Capstone Checkpoint Activity 7.1_….docx   # final report plan
 │   └── images/thesis-check-architecture-v7.1.svg / .png     # final architecture (v4.1 design diagram also kept)
