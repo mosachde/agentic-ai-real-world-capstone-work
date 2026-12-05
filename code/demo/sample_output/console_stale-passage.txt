@@ -1,0 +1,190 @@
+Thesis Check: offline demo (scripted model calls, $0, no network)
+   Scenario: stale-passage  (faults: stale_passage)
+   Investor: Priya (sample profile)
+   Ticker:   NVDA
+   Thesis:   Management expects NVIDIA's gross margin to stay above 75% next quarter.
+   Real: workflow, guardrails, Fact-Checker rules, scoring, NVIDIA XBRL figures (SEC cache)
+   Dummy: every model answer (ScriptedLLM) and the filing passages (synthetic)
+
+── 1. Intake (input guardrail + classification) ────────────────────────────────────────────
+   Input guardrail: no injection signals in the thesis -> pass
+   Stated numbers kept for the claims: [75.0]
+   Data available: XBRL through Q2 FY2027 (real SEC cache); filing text through Q3 FY2027 (synthetic passage)
+
+── 2. Thesis Analyst: Tree-of-Thought claim search (beam 2, depth 2) ───────────────────────
+   depth 1  kept   score 5.00  reading: Management outlook: guidance keeps gross margin above 75%
+                             critic: Tests what the thesis says: next quarter's outlook.
+   depth 1  PRUNED score 2.40  reading: Reported margin: last quarter's gross margin is above 75%
+                             critic: Reads 'next quarter' as last quarter.
+   depth 1  PRUNED score 2.00  reading: Momentum: AI excitement lifts the share price
+                             critic: About the share price, not the business.
+   depth 2  kept   score 4.65  [Management outlook] 3 of 3 claims pass the gates
+                             critic: Tests the outlook the thesis is about.
+   depth 2  PRUNED not scored  [Management outlook] 3 of 3 claims pass the gates
+                             set check: investor's numbers changed
+   depth 2  PRUNED not scored  [Management outlook] 1 of 3 claims pass the gates
+                             gate: dropped price claim: NVIDIA's share price stays above $150.
+                             gate: dropped: data_center_share_pct is not a catalog metric with unit
+                             %
+                             set check: fewer than 3 claims
+   Chosen set (highest score; nothing from another reading within the 0.25 tie margin):
+     C1  Management guides next-quarter gross margin above 75%.  [filing_text gross_margin_guidance_pct > 75, role outcome]
+     C2  Quarterly gross margin stays at or above 70%.  [xbrl gross_margin_pct >= 70, role driver]
+     C3  Revenue keeps growing at least 20% year over year.  [xbrl revenue_growth_yoy_pct >= 20, role driver]
+
+── 3. HUMAN CHECKPOINT 1: confirm the claims ───────────────────────────────────────────────
+   Priya (scripted) reviews the claims above and confirms them.
+
+── 4. Financial Data Analyst (ReAct, XBRL via MCP tools) ───────────────────────────────────
+   C1: nothing to add (not an XBRL metric)
+   [C2-F1] gross_margin_pct: Q1 FY2026 60.5%, Q2 FY2026 72.4%, Q3 FY2026 73.4%, Q4 FY2026 75.0%, Q1 FY2027 74.9%, Q2 FY2027 75.0%
+   [C3-F1] revenue_growth_yoy_pct: Q1 FY2026 69.2%, Q2 FY2026 55.6%, Q3 FY2026 62.5%, Q4 FY2026 73.2%, Q1 FY2027 85.2%, Q2 FY2027 105.9%
+
+── 5. Filing Researcher (ReAct, period-filtered filing search) ─────────────────────────────
+   [C1-P1] 8-K Q3 FY2026, Outlook (SYNTHETIC DEMO PASSAGE): "GAAP and non-GAAP gross margins are expected to be 75.5% and 75.7%, respectively, plus or minus 50 basis points" -> value 75.5
+   C2: nothing to add (XBRL claim, figure comes from the Financial Data Analyst)
+   C3: nothing to add (XBRL claim, figure comes from the Financial Data Analyst)
+
+── 6. Bull vs Bear debate (no tools, evidence pack only) ───────────────────────────────────
+   C1 Bull r1  Management's outlook (guided gross margin) is 75.5% [C1-P1]; it just clears the 75.0% bar, but it is the latest figure.
+   C1 Bear r1  This is a forecast, not a reported result [C1-P1]; management can revise it next quarter.
+   C1 Bull r2  The claim tests the latest figure, and management's outlook (guided gross margin) at 75.5% [C1-P1] clears the bar.
+   C1 Bear r2  Not conceded: management's outlook (guided gross margin) at 75.5% [C1-P1] is too close to the bar to call it safe.
+   C2 Bull r1  Q2 FY2027 gross margin is 75.0% [C2-F1]; it is well clear of the 70.0% bar, but it is the latest figure.
+   C2 Bear r1  The series is not steady: Q1 FY2026 came in at 60.5% [C2-F1]. One strong quarter does not show the claim will keep holding.
+   C2 Bull r2  The claim tests the latest figure, and Q2 FY2027 gross margin at 75.0% [C2-F1] clears the bar.
+   C2 Bear r2  Conceded: Q2 FY2027 gross margin at 75.0% [C2-F1] clears the bar by a wide margin. [concedes]
+   C3 Bull r1  Q2 FY2027 revenue growth (YoY) is 105.9% [C3-F1]; it is well clear of the 20.0% bar, but it is the latest figure.
+   C3 Bear r1  The series is not steady: Q2 FY2026 came in at 55.6% [C3-F1]. One strong quarter does not show the claim will keep holding. [asks for more evidence: Growth is total-company; segment detail would show whether AI demand drives it.]
+   C3 Bull r2  The claim tests the latest figure, and Q2 FY2027 revenue growth (YoY) at 105.9% [C3-F1] clears the bar.
+   C3 Bear r2  Conceded: Q2 FY2027 revenue growth (YoY) at 105.9% [C3-F1] clears the bar by a wide margin. [concedes]
+   Supervisor: evidence request on ['C3'] -> back to the evidence agents (counts toward the rework limit of 2)
+
+── 7. Financial Data Analyst (ReAct, XBRL via MCP tools) ───────────────────────────────────
+   [C3-F1] revenue_growth_yoy_pct: Q1 FY2026 69.2%, Q2 FY2026 55.6%, Q3 FY2026 62.5%, Q4 FY2026 73.2%, Q1 FY2027 85.2%, Q2 FY2027 105.9%
+
+── 8. Filing Researcher (ReAct, period-filtered filing search) ─────────────────────────────
+   C3: nothing to add (XBRL claim, figure comes from the Financial Data Analyst)
+
+── 9. Bull vs Bear debate (no tools, evidence pack only) ───────────────────────────────────
+   C3 Bull r1  Q2 FY2027 revenue growth (YoY) is 105.9% [C3-F1]; it is well clear of the 20.0% bar, but it is the latest figure.
+   C3 Bear r1  The series is not steady: Q2 FY2026 came in at 55.6% [C3-F1]. One strong quarter does not show the claim will keep holding.
+   C3 Bull r2  The claim tests the latest figure, and Q2 FY2027 revenue growth (YoY) at 105.9% [C3-F1] clears the bar.
+   C3 Bear r2  Conceded: Q2 FY2027 revenue growth (YoY) at 105.9% [C3-F1] clears the bar by a wide margin. [concedes]
+
+── 10. Fact-Checker (rules + tools; small model only for passage support) ──────────────────
+   FAIL  C1-P1         wrong period: passage is from Q3 FY2026, claim needs Q3 FY2027
+   PASS  C1-bull-r1    numbers and citations come from the evidence
+   PASS  C1-bear-r1    numbers and citations come from the evidence
+   PASS  C1-bull-r2    numbers and citations come from the evidence
+   PASS  C1-bear-r2    numbers and citations come from the evidence
+   PASS  C2-F1         all figures match XBRL
+   PASS  C2-bull-r1    numbers and citations come from the evidence
+   PASS  C2-bear-r1    numbers and citations come from the evidence
+   PASS  C2-bull-r2    numbers and citations come from the evidence
+   PASS  C2-bear-r2    numbers and citations come from the evidence
+   PASS  C3-F1         all figures match XBRL
+   PASS  C3-bull-r1    numbers and citations come from the evidence
+   PASS  C3-bear-r1    numbers and citations come from the evidence
+   PASS  C3-bull-r2    numbers and citations come from the evidence
+   PASS  C3-bear-r2    numbers and citations come from the evidence
+   Supervisor: rework ['C1']
+
+── 11. Financial Data Analyst (ReAct, XBRL via MCP tools) ──────────────────────────────────
+   C1: nothing to add (not an XBRL metric)
+
+── 12. Filing Researcher (ReAct, period-filtered filing search) ────────────────────────────
+   [C1-P1] 8-K Q3 FY2027, Outlook (SYNTHETIC DEMO PASSAGE): "GAAP and non-GAAP gross margins are expected to be 74.8% and 75.0%, respectively, plus or minus 50 basis points" -> value 74.8
+
+── 13. Bull vs Bear debate (no tools, evidence pack only) ──────────────────────────────────
+   C1 Bull r1  Management's outlook (guided gross margin) is 74.8% [C1-P1]; it misses the 75.0% bar, but it is the latest figure.
+   C1 Bear r1  This is a forecast, not a reported result [C1-P1]; management can revise it next quarter.
+   C1 Bull r2  Conceded: management's outlook (guided gross margin) at 74.8% [C1-P1] misses the 75.0% bar. [concedes]
+   C1 Bear r2  Management's outlook (guided gross margin) at 74.8% [C1-P1] misses the 75.0% bar, so the claim does not hold.
+
+── 14. Fact-Checker (rules + tools; small model only for passage support) ──────────────────
+   PASS  C1-P1         The quote states the value the claim needs as management's next-quarter outlook.
+   PASS  C1-bull-r1    numbers and citations come from the evidence
+   PASS  C1-bear-r1    numbers and citations come from the evidence
+   PASS  C1-bull-r2    numbers and citations come from the evidence
+   PASS  C1-bear-r2    numbers and citations come from the evidence
+
+── 15. Scoring in code (margin + trend rules, strict verdict) ──────────────────────────────
+   C1  Broken                 74.8% is not above 75%.
+   C2  Met                    75.0% is at least 70%.
+   C3  Met                    105.9% is at least 20%.
+   VERDICT: Broken | confidence: Confident
+     - At least one claim with evidence is Broken: C1.
+
+── 16. Report Writer + output guardrail ────────────────────────────────────────────────────
+   Output guardrail: 1 buy/sell sentence(s) removed from the narrative
+
+── 17. HUMAN CHECKPOINT 2: approve or override the verdict ─────────────────────────────────
+   Shown to Priya: Broken (Confident). Priya (scripted) approves.
+
+── 18. Finalize (memory + trace) ───────────────────────────────────────────────────────────
+   Outcome: Broken (Confident)
+
+── Report (runs/demo/<trace ID>/report.md) ─────────────────────────────────────────────────
+# Thesis Check: NVDA
+
+**Investor:** Priya (sample profile)  
+**Thesis:** Management expects NVIDIA's gross margin to stay above 75% next quarter.  
+**Verdict:** Broken  
+**Confidence:** Confident  
+**Data:** XBRL through Q2 FY2027; filing text through Q3 FY2027  
+**Trace ID:** `20261204-221235-d5cc25`
+
+## Summary
+
+On the latest filings your thesis is Broken, confidence Confident. C1 is Broken [C1-P1]: 74.8% is not above 75%. C2 is Met [C2-F1]: 75.0% is at least 70%. C3 is Met [C3-F1]: 105.9% is at least 20%. [removed: Thesis Check does not give buy or sell advice]
+
+## Claims
+
+| Claim | Test | Latest value | Period | Status | Evidence |
+|---|---|---|---|---|---|
+| C1: Management guides next-quarter gross margin above 75%. | > 75% | 74.8% | Q3 FY2027 | Broken | C1-P1 |
+| C2: Quarterly gross margin stays at or above 70%. | >= 70% | 75.0% | Q2 FY2027 | Met | C2-F1 |
+| C3: Revenue keeps growing at least 20% year over year. | >= 20% | 105.9% | Q2 FY2027 | Met | C3-F1 |
+
+### Notes by claim
+
+- C1: 74.8% is not above 75%. [C1-P1]
+- C2: 75.0% is at least 70%. [C2-F1]
+- C3: 105.9% is at least 20%. [C3-F1]
+
+## Why this verdict
+
+- At least one claim with evidence is Broken: C1.
+
+## Evidence
+
+- **[C1-P1]** 8-K Q3 FY2027, Outlook (SYNTHETIC DEMO PASSAGE) (filed synthetic): "GAAP and non-GAAP gross margins are expected to be 74.8% and 75.0%, respectively, plus or minus 50 basis points" [source](https://example.invalid/synthetic-demo-passage)
+- **[C2-F1]** XBRL gross_margin_pct: Q1 FY2026 60.5%, Q2 FY2026 72.4%, Q3 FY2026 73.4%, Q4 FY2026 75.0% (derived), Q1 FY2027 74.9%, Q2 FY2027 75.0%. Accessions: 0001045810-25-000116, 0001045810-25-000209, 0001045810-25-000230, 0001045810-26-000021, 0001045810-26-000052, 0001045810-26-000075.
+- **[C3-F1]** XBRL revenue_growth_yoy_pct: Q1 FY2026 69.2%, Q2 FY2026 55.6%, Q3 FY2026 62.5%, Q4 FY2026 73.2% (derived), Q1 FY2027 85.2%, Q2 FY2027 105.9%. Accessions: 0001045810-24-000124, 0001045810-24-000264, 0001045810-24-000316, 0001045810-25-000023, 0001045810-25-000116, 0001045810-25-000209, 0001045810-25-000230, 0001045810-26-000021, 0001045810-26-000052, 0001045810-26-000075.
+
+## What to watch
+
+- C1: re-test against the next earnings release outlook.
+- C2: re-test against the next 10-Q figures.
+- C3: re-test against the next 10-Q figures.
+
+## Bull and Bear
+
+- **C1 Bull** (rebuttal, concedes): Conceded: management's outlook (guided gross margin) at 74.8% [C1-P1] misses the 75.0% bar.
+- **C1 Bear** (rebuttal): Management's outlook (guided gross margin) at 74.8% [C1-P1] misses the 75.0% bar, so the claim does not hold.
+- **C2 Bull** (rebuttal): The claim tests the latest figure, and Q2 FY2027 gross margin at 75.0% [C2-F1] clears the bar.
+- **C2 Bear** (rebuttal, concedes): Conceded: Q2 FY2027 gross margin at 75.0% [C2-F1] clears the bar by a wide margin.
+- **C3 Bull** (rebuttal): The claim tests the latest figure, and Q2 FY2027 revenue growth (YoY) at 105.9% [C3-F1] clears the bar.
+- **C3 Bear** (rebuttal, concedes): Conceded: Q2 FY2027 revenue growth (YoY) at 105.9% [C3-F1] clears the bar by a wide margin.
+
+---
+Run: 44 LLM calls, 26 tool calls, $0.00, 0.0s.
+
+*Thesis Check is an educational decision-support tool. It does not provide financial advice or buy/sell recommendations.*
+
+── Trace ───────────────────────────────────────────────────────────────────────────────────
+   Trace ID 20261204-221235-d5cc25: 45 scripted model calls, 26 tool calls, $0.00, 0.0s
+   Events: {'node_start': 20, 'run_start': 1, 'guardrail': 12, 'llm_call': 45, 'tool_call': 26, 'node_end': 18, 'human': 2, 'supervisor': 5, 'fact_check': 20, 'verdict': 1, 'run_end': 1}
+   Model calls by agent: {'intake': 1, 'thesis_analyst.generator': 2, 'thesis_analyst.critic': 4, 'filing_researcher': 10, 'financial_data_analyst': 6, 'bull_advocate': 10, 'bear_advocate': 10, 'fact_checker': 1, 'report_writer': 1}
+   Files: runs/demo/20261204-221235-d5cc25/report.md and trace.jsonl

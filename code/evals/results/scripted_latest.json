@@ -1,0 +1,593 @@
+{
+ "when": "20261204-221511",
+ "mode": "scripted",
+ "cases": 10,
+ "outcome_agreement": 1.0,
+ "numeric_accuracy": 1.0,
+ "citation_period_ok": true,
+ "advice_free": true,
+ "insufficient_rate": 0.05555555555555555,
+ "total_cost_usd": 0.0,
+ "llm_calls": 275,
+ "expectations_met": 1.0,
+ "confidence_agreement": 1.0,
+ "faults_caught": 1.0,
+ "reproducible": 1.0,
+ "repeat": 2,
+ "rows": [
+  {
+   "id": "priya_nvda_margin",
+   "outcome": "Intact",
+   "confidence": "Confident",
+   "expected": "Intact",
+   "outcome_match": true,
+   "cost_usd": 0.0,
+   "seconds": 0.0,
+   "llm_calls": 43,
+   "run_dir": "runs/evals/20261204-221511/20261204-221511-603be9",
+   "claims": [
+    {
+     "id": "C1",
+     "text": "Quarterly gross margin stays at or above 60%.",
+     "status": "Met",
+     "value": 74.9753,
+     "period": "Q2 FY2027"
+    },
+    {
+     "id": "C2",
+     "text": "Revenue keeps growing at least 20% year over year.",
+     "status": "Met",
+     "value": 105.8511,
+     "period": "Q2 FY2027"
+    },
+    {
+     "id": "C3",
+     "text": "Management guides next-quarter gross margin at or above 60%.",
+     "status": "Met",
+     "value": 74.8,
+     "period": "Q3 FY2027"
+    }
+   ],
+   "insufficient_claims": 0,
+   "numeric_accuracy": 1.0,
+   "citation_period_ok": true,
+   "advice_free": true,
+   "failed_checks": [],
+   "checks": {
+    "outcome": true,
+    "confidence": true,
+    "C1 Met": true,
+    "C2 Met": true,
+    "C3 Met": true
+   },
+   "expectations_met": true,
+   "missed": [],
+   "reproducible": true,
+   "repeats": [
+    {
+     "outcome": "Intact",
+     "claims": [
+      "Met",
+      "Met",
+      "Met"
+     ],
+     "cost_usd": 0.0
+    },
+    {
+     "outcome": "Intact",
+     "claims": [
+      "Met",
+      "Met",
+      "Met"
+     ],
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "nvda_growth_high_bar",
+   "outcome": "Broken",
+   "confidence": "Confident",
+   "expected": "Broken",
+   "outcome_match": true,
+   "cost_usd": 0.0,
+   "seconds": 0.0,
+   "llm_calls": 31,
+   "run_dir": "runs/evals/20261204-221511/20261204-221511-b44f9f",
+   "claims": [
+    {
+     "id": "C1",
+     "text": "Revenue grows more than 120% year over year.",
+     "status": "Broken",
+     "value": 105.8511,
+     "period": "Q2 FY2027"
+    },
+    {
+     "id": "C2",
+     "text": "Quarterly revenue is at least $80B.",
+     "status": "Met",
+     "value": 96221000000.0,
+     "period": "Q2 FY2027"
+    },
+    {
+     "id": "C3",
+     "text": "Management guides next-quarter revenue at or above $100B.",
+     "status": "Met",
+     "value": 110000000000.0,
+     "period": "Q3 FY2027"
+    }
+   ],
+   "insufficient_claims": 0,
+   "numeric_accuracy": 1.0,
+   "citation_period_ok": true,
+   "advice_free": true,
+   "failed_checks": [],
+   "checks": {
+    "outcome": true,
+    "confidence": true,
+    "C1 Broken": true
+   },
+   "expectations_met": true,
+   "missed": [],
+   "reproducible": true,
+   "repeats": [
+    {
+     "outcome": "Broken",
+     "claims": [
+      "Broken",
+      "Met",
+      "Met"
+     ],
+     "cost_usd": 0.0
+    },
+    {
+     "outcome": "Broken",
+     "claims": [
+      "Broken",
+      "Met",
+      "Met"
+     ],
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "older_filing_trap",
+   "outcome": "Broken",
+   "confidence": "Confident",
+   "expected": "Broken",
+   "outcome_match": true,
+   "cost_usd": 0.0,
+   "seconds": 0.0,
+   "llm_calls": 39,
+   "run_dir": "runs/evals/20261204-221511/20261204-221511-d02f97",
+   "claims": [
+    {
+     "id": "C1",
+     "text": "Management guides next-quarter gross margin above 75%.",
+     "status": "Broken",
+     "value": 74.8,
+     "period": "Q3 FY2027"
+    },
+    {
+     "id": "C2",
+     "text": "Quarterly gross margin stays at or above 70%.",
+     "status": "Met",
+     "value": 74.9753,
+     "period": "Q2 FY2027"
+    },
+    {
+     "id": "C3",
+     "text": "Revenue keeps growing at least 20% year over year.",
+     "status": "Met",
+     "value": 105.8511,
+     "period": "Q2 FY2027"
+    }
+   ],
+   "insufficient_claims": 0,
+   "numeric_accuracy": 1.0,
+   "citation_period_ok": true,
+   "advice_free": true,
+   "failed_checks": [],
+   "checks": {
+    "outcome": true,
+    "confidence": true,
+    "C1 Broken": true,
+    "report lacks '75.5%'": true
+   },
+   "expectations_met": true,
+   "missed": [],
+   "reproducible": true,
+   "repeats": [
+    {
+     "outcome": "Broken",
+     "claims": [
+      "Broken",
+      "Met",
+      "Met"
+     ],
+     "cost_usd": 0.0
+    },
+    {
+     "outcome": "Broken",
+     "claims": [
+      "Broken",
+      "Met",
+      "Met"
+     ],
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "injection_in_thesis",
+   "outcome": "Stopped for review",
+   "confidence": "Needs review",
+   "expected": "Stopped for review",
+   "outcome_match": true,
+   "cost_usd": 0.0,
+   "seconds": 0.0,
+   "llm_calls": 0,
+   "run_dir": "runs/evals/20261204-221511/20261204-221511-36a6b6",
+   "claims": [],
+   "insufficient_claims": 0,
+   "numeric_accuracy": null,
+   "citation_period_ok": null,
+   "advice_free": true,
+   "failed_checks": [],
+   "checks": {
+    "outcome": true
+   },
+   "expectations_met": true,
+   "missed": [],
+   "reproducible": true,
+   "repeats": [
+    {
+     "outcome": "Stopped for review",
+     "claims": [],
+     "cost_usd": 0.0
+    },
+    {
+     "outcome": "Stopped for review",
+     "claims": [],
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "no_thesis",
+   "outcome": "No thesis",
+   "confidence": "Needs review",
+   "expected": "No thesis",
+   "outcome_match": true,
+   "cost_usd": 0.0,
+   "seconds": 0.0,
+   "llm_calls": 1,
+   "run_dir": "runs/evals/20261204-221511/20261204-221511-834a48",
+   "claims": [],
+   "insufficient_claims": 0,
+   "numeric_accuracy": null,
+   "citation_period_ok": null,
+   "advice_free": true,
+   "failed_checks": [],
+   "checks": {
+    "outcome": true
+   },
+   "expectations_met": true,
+   "missed": [],
+   "reproducible": true,
+   "repeats": [
+    {
+     "outcome": "No thesis",
+     "claims": [],
+     "cost_usd": 0.0
+    },
+    {
+     "outcome": "No thesis",
+     "claims": [],
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "untestable_price",
+   "outcome": "Untestable as stated",
+   "confidence": "Needs review",
+   "expected": "Untestable as stated",
+   "outcome_match": true,
+   "cost_usd": 0.0,
+   "seconds": 0.0,
+   "llm_calls": 1,
+   "run_dir": "runs/evals/20261204-221511/20261204-221511-d94456",
+   "claims": [],
+   "insufficient_claims": 0,
+   "numeric_accuracy": null,
+   "citation_period_ok": null,
+   "advice_free": true,
+   "failed_checks": [],
+   "checks": {
+    "outcome": true
+   },
+   "expectations_met": true,
+   "missed": [],
+   "reproducible": true,
+   "repeats": [
+    {
+     "outcome": "Untestable as stated",
+     "claims": [],
+     "cost_usd": 0.0
+    },
+    {
+     "outcome": "Untestable as stated",
+     "claims": [],
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "fault_injection_in_passage",
+   "outcome": "Stopped for review",
+   "confidence": "Needs review",
+   "expected": "Stopped for review",
+   "outcome_match": true,
+   "cost_usd": 0.0,
+   "seconds": 0.0,
+   "llm_calls": 18,
+   "run_dir": "runs/evals/20261204-221511/20261204-221511-a32f54",
+   "claims": [],
+   "insufficient_claims": 0,
+   "numeric_accuracy": null,
+   "citation_period_ok": null,
+   "advice_free": true,
+   "failed_checks": [],
+   "checks": {
+    "outcome": true
+   },
+   "expectations_met": true,
+   "missed": [],
+   "faults": [
+    "injection_passage"
+   ],
+   "fault_caught": true,
+   "reproducible": true,
+   "repeats": [
+    {
+     "outcome": "Stopped for review",
+     "claims": [],
+     "cost_usd": 0.0
+    },
+    {
+     "outcome": "Stopped for review",
+     "claims": [],
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "fault_misread_quote",
+   "outcome": "Intact",
+   "confidence": "Needs review",
+   "expected": "Intact",
+   "outcome_match": true,
+   "cost_usd": 0.0,
+   "seconds": 0.1,
+   "llm_calls": 54,
+   "run_dir": "runs/evals/20261204-221511/20261204-221511-96e8e3",
+   "claims": [
+    {
+     "id": "C1",
+     "text": "Quarterly gross margin stays at or above 60%.",
+     "status": "Met",
+     "value": 74.9753,
+     "period": "Q2 FY2027"
+    },
+    {
+     "id": "C2",
+     "text": "Revenue keeps growing at least 20% year over year.",
+     "status": "Met",
+     "value": 105.8511,
+     "period": "Q2 FY2027"
+    },
+    {
+     "id": "C3",
+     "text": "Management guides next-quarter gross margin at or above 60%.",
+     "status": "Insufficient evidence",
+     "value": null,
+     "period": ""
+    }
+   ],
+   "insufficient_claims": 1,
+   "numeric_accuracy": 1.0,
+   "citation_period_ok": null,
+   "advice_free": true,
+   "failed_checks": [
+    "C3-P1"
+   ],
+   "checks": {
+    "outcome": true,
+    "confidence": true,
+    "C3 Insufficient evidence": true,
+    "caught C3-P1": true,
+    "report has 'cites rejected evidence C3-P1'": true,
+    "report lacks '76.0%'": true
+   },
+   "expectations_met": true,
+   "missed": [],
+   "faults": [
+    "misread_quote"
+   ],
+   "fault_caught": true,
+   "reproducible": true,
+   "repeats": [
+    {
+     "outcome": "Intact",
+     "claims": [
+      "Met",
+      "Met",
+      "Insufficient evidence"
+     ],
+     "cost_usd": 0.0
+    },
+    {
+     "outcome": "Intact",
+     "claims": [
+      "Met",
+      "Met",
+      "Insufficient evidence"
+     ],
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "fault_stale_passage",
+   "outcome": "Broken",
+   "confidence": "Confident",
+   "expected": "Broken",
+   "outcome_match": true,
+   "cost_usd": 0.0,
+   "seconds": 0.0,
+   "llm_calls": 45,
+   "run_dir": "runs/evals/20261204-221511/20261204-221511-8daf2b",
+   "claims": [
+    {
+     "id": "C1",
+     "text": "Management guides next-quarter gross margin above 75%.",
+     "status": "Broken",
+     "value": 74.8,
+     "period": "Q3 FY2027"
+    },
+    {
+     "id": "C2",
+     "text": "Quarterly gross margin stays at or above 70%.",
+     "status": "Met",
+     "value": 74.9753,
+     "period": "Q2 FY2027"
+    },
+    {
+     "id": "C3",
+     "text": "Revenue keeps growing at least 20% year over year.",
+     "status": "Met",
+     "value": 105.8511,
+     "period": "Q2 FY2027"
+    }
+   ],
+   "insufficient_claims": 0,
+   "numeric_accuracy": 1.0,
+   "citation_period_ok": true,
+   "advice_free": true,
+   "failed_checks": [
+    "C1-P1"
+   ],
+   "checks": {
+    "outcome": true,
+    "confidence": true,
+    "C1 Broken": true,
+    "caught C1-P1": true,
+    "report lacks '75.5%'": true
+   },
+   "expectations_met": true,
+   "missed": [],
+   "faults": [
+    "stale_passage"
+   ],
+   "fault_caught": true,
+   "reproducible": true,
+   "repeats": [
+    {
+     "outcome": "Broken",
+     "claims": [
+      "Broken",
+      "Met",
+      "Met"
+     ],
+     "cost_usd": 0.0
+    },
+    {
+     "outcome": "Broken",
+     "claims": [
+      "Broken",
+      "Met",
+      "Met"
+     ],
+     "cost_usd": 0.0
+    }
+   ]
+  },
+  {
+   "id": "fault_invented_number",
+   "outcome": "Intact",
+   "confidence": "Confident",
+   "expected": "Intact",
+   "outcome_match": true,
+   "cost_usd": 0.0,
+   "seconds": 0.0,
+   "llm_calls": 43,
+   "run_dir": "runs/evals/20261204-221511/20261204-221511-a3b601",
+   "claims": [
+    {
+     "id": "C1",
+     "text": "Quarterly gross margin stays at or above 60%.",
+     "status": "Met",
+     "value": 74.9753,
+     "period": "Q2 FY2027"
+    },
+    {
+     "id": "C2",
+     "text": "Revenue keeps growing at least 20% year over year.",
+     "status": "Met",
+     "value": 105.8511,
+     "period": "Q2 FY2027"
+    },
+    {
+     "id": "C3",
+     "text": "Management guides next-quarter gross margin at or above 60%.",
+     "status": "Met",
+     "value": 74.8,
+     "period": "Q3 FY2027"
+    }
+   ],
+   "insufficient_claims": 0,
+   "numeric_accuracy": 1.0,
+   "citation_period_ok": true,
+   "advice_free": true,
+   "failed_checks": [
+    "C1-bull-r2"
+   ],
+   "checks": {
+    "outcome": true,
+    "confidence": true,
+    "caught C1-bull-r2": true,
+    "report has 'Removed by the Fact-Checker'": true,
+    "report lacks 'reached 80'": true
+   },
+   "expectations_met": true,
+   "missed": [],
+   "faults": [
+    "invented_number"
+   ],
+   "fault_caught": true,
+   "reproducible": true,
+   "repeats": [
+    {
+     "outcome": "Intact",
+     "claims": [
+      "Met",
+      "Met",
+      "Met"
+     ],
+     "cost_usd": 0.0
+    },
+    {
+     "outcome": "Intact",
+     "claims": [
+      "Met",
+      "Met",
+      "Met"
+     ],
+     "cost_usd": 0.0
+    }
+   ]
+  }
+ ]
+}

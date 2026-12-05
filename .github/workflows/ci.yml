@@ -1,0 +1,24 @@
+name: ci
+on: [push, pull_request]
+jobs:
+  test-and-gate:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: code
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Unit, end-to-end and scripted-evaluation tests (offline, no API key)
+        run: python -m pytest tests -q
+      - name: Offline demo, all ten scenarios (scripted model calls, no API key)
+        run: |
+          for s in priya growth trap injection price-only no-thesis misread-quote stale-passage invented-number misread-outcome; do
+            python -m demo.offline_demo --scenario "$s" > /dev/null
+          done
+      - name: Evaluation release gate (scripted cases, run twice for reproducibility)
+        # Fails the build if any score drops below evals/scripted_baseline.json.
+        run: python -m evals.run_evals --mode scripted --repeat 2 --gate

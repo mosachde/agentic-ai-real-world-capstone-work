@@ -1,0 +1,9 @@
+{
+  "investor": {
+    "name": "Priya (sample profile)",
+    "description": "Fictional persona from the project's STP work: 34, product manager, $120k across 12 stocks, picks her own stocks and has no one to challenge her decisions.",
+    "holding_note": "Owns NVIDIA. Wrote down her reason for buying so Thesis Check can re-test it each quarter."
+  },
+  "ticker": "NVDA",
+  "thesis": "AI demand will keep NVIDIA's gross margins above 60%."
+}

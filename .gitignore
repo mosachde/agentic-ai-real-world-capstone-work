@@ -16,3 +16,8 @@ venv/
 
 # Local scratch (not part of the repo)
 docs/text-file
+
+# Thesis Check local state (rebuilt or private)
+code/data/index/
+code/data/memory.sqlite
+code/runs/
