@@ -97,7 +97,7 @@ Python 3.12, about 3,100 lines in the core package:
   - **Plan:** claim gates, and investor confirmation.
   - **Tools:** read-only, latest period only, with caps on steps, rework and cost.
   - **Output:** every number and quote verified; verdict by rules; buy/sell wording removed.
-- **Fallbacks:** missing evidence is marked "Insufficient evidence", never Broken, and lowers confidence to "Needs review". Injection, refusals and the cost cap stop the run for review.
+- **Fallbacks:** missing evidence is marked "Insufficient evidence", never Broken, and lowers confidence to "Needs review". Injection and refusals stop the run for review.
 - **Monitoring:** a JSON-lines trace of every call, tool, check and decision.
 - **Human oversight:** two checkpoints. Overrides are stored as preferences, never as evidence.
 
