@@ -1,0 +1,543 @@
+1
+00:00:01,200 --> 00:00:04,535
+Hello, I'm Mohit Sachdeva, and this is Thesis Check,
+
+2
+00:00:04,535 --> 00:00:08,897
+my capstone project for the CMU Agentic AI and Applications program.
+
+3
+00:00:09,447 --> 00:00:12,554
+Thesis Check is a multi-agent AI system that
+
+4
+00:00:12,554 --> 00:00:15,945
+helps investors decide on evidence, not emotion.
+
+5
+00:00:16,225 --> 00:00:20,900
+It answers the question on the right: is my reason for owning this stock still true?
+
+6
+00:00:21,450 --> 00:00:25,072
+The investor writes a thesis in plain words, like this one:
+
+7
+00:00:25,072 --> 00:00:28,756
+AI demand will keep NVIDIA's gross margins above 60 percent.
+
+8
+00:00:29,036 --> 00:00:32,682
+The system tests it against SEC filings, and returns
+
+9
+00:00:32,682 --> 00:00:36,469
+a verdict with citations: Intact, Weakening or Broken.
+
+10
+00:00:37,019 --> 00:00:41,287
+All the code and documents are in the public GitHub repository shown at the bottom.
+
+11
+00:00:43,100 --> 00:00:45,660
+Let's start with the problem, at the top left.
+
+12
+00:00:46,210 --> 00:00:51,409
+Investors buy a stock for a reason, but they rarely write it down, or test it again.
+
+13
+00:00:51,689 --> 00:00:54,240
+New filings and earnings releases keep arriving.
+
+14
+00:00:54,520 --> 00:00:59,425
+Yet the decision to hold or sell ends up following the price, and the emotion it causes.
+
+15
+00:00:59,975 --> 00:01:02,102
+Below that is my primary user, Priya.
+
+16
+00:01:02,382 --> 00:01:05,646
+She is 34, a product manager, with 120 thousand
+
+17
+00:01:05,646 --> 00:01:09,398
+dollars across 12 stocks, and no advisor to push back.
+
+18
+00:01:09,678 --> 00:01:15,573
+She owns NVIDIA because she believes AI demand will keep gross margins above 60 percent.
+
+19
+00:01:15,853 --> 00:01:17,579
+She has not read a filing since.
+
+20
+00:01:18,129 --> 00:01:20,084
+On the right is the goal, in four steps.
+
+21
+00:01:20,364 --> 00:01:22,553
+One: take the thesis in plain language.
+
+22
+00:01:22,833 --> 00:01:27,078
+Two: turn it into three to five testable claims, which the investor confirms.
+
+23
+00:01:27,358 --> 00:01:29,699
+Three: gather and challenge the evidence.
+
+24
+00:01:29,979 --> 00:01:34,746
+Four: return a verdict with citations, which the investor approves or overrides.
+
+25
+00:01:35,296 --> 00:01:38,640
+The bottom line sets the scope: no price predictions,
+
+26
+00:01:38,640 --> 00:01:41,038
+no trading, and no buy or sell advice.
+
+27
+00:01:42,867 --> 00:01:44,036
+Why does this matter?
+
+28
+00:01:44,316 --> 00:01:46,950
+The three numbers at the top show the cost and the scale.
+
+29
+00:01:47,500 --> 00:01:50,657
+On the left, 6.5 points: how far the most active
+
+30
+00:01:50,657 --> 00:01:53,814
+individual traders trailed the market each year.
+
+31
+00:01:54,094 --> 00:01:58,894
+In the middle, 38 and a half million active brokerage accounts, at Schwab alone.
+
+32
+00:01:59,174 --> 00:02:02,031
+On the right, about 1 percent of assets a year:
+
+33
+00:02:02,031 --> 00:02:05,922
+the cost of a human advisor, too much for most small portfolios.
+
+34
+00:02:06,472 --> 00:02:08,124
+The sentence below names the gap.
+
+35
+00:02:08,404 --> 00:02:11,580
+Today's AI tools tell you what is happening with a stock,
+
+36
+00:02:11,580 --> 00:02:14,477
+not whether your reason for owning it is still true.
+
+37
+00:02:15,027 --> 00:02:16,210
+So why use agents?
+
+38
+00:02:16,490 --> 00:02:19,531
+Professionals guard against bias with an investment committee.
+
+39
+00:02:19,811 --> 00:02:24,713
+Its work splits into the four jobs along the bottom: turn a belief into claims,
+
+40
+00:02:24,713 --> 00:02:29,181
+find evidence in long filings, argue both sides, and check every number.
+
+41
+00:02:29,461 --> 00:02:32,143
+Each has its own agents, named under its icon.
+
+42
+00:02:32,423 --> 00:02:34,618
+One prompt cannot do all four reliably.
+
+43
+00:02:36,433 --> 00:02:40,823
+This is the architecture: eight agents, fixed paths and two human approvals.
+
+44
+00:02:41,103 --> 00:02:42,327
+Read it as three rows.
+
+45
+00:02:42,877 --> 00:02:44,160
+The first row is Plan.
+
+46
+00:02:44,440 --> 00:02:48,580
+Intake scans the thesis for hidden instructions and rejects price-only theses.
+
+47
+00:02:48,860 --> 00:02:52,871
+The Thesis Analyst uses Tree-of-Thought: it writes three readings
+
+48
+00:02:52,871 --> 00:02:56,944
+of the thesis, builds claim sets for each, and keeps the best two.
+
+49
+00:02:57,224 --> 00:02:59,891
+Then the first human checkpoint: the investor
+
+50
+00:02:59,891 --> 00:03:02,913
+confirms the claims, or picks between two readings.
+
+51
+00:03:03,463 --> 00:03:05,599
+The second row is Gather and Challenge.
+
+52
+00:03:05,879 --> 00:03:11,439
+Two ReAct agents work in parallel: the Financial Data Analyst pulls exact XBRL figures,
+
+53
+00:03:11,439 --> 00:03:16,232
+and the Filing Researcher searches filing text from the latest period only.
+
+54
+00:03:16,512 --> 00:03:18,900
+Bull and Bear each give an opening argument,
+
+55
+00:03:18,900 --> 00:03:21,994
+written without seeing the other side, then one rebuttal.
+
+56
+00:03:22,274 --> 00:03:25,824
+The Fact-Checker re-checks every number and quote against its source.
+
+57
+00:03:26,104 --> 00:03:29,127
+A failed claim goes back for rework, at most twice.
+
+58
+00:03:29,677 --> 00:03:31,051
+The third row is Decide.
+
+59
+00:03:31,331 --> 00:03:35,444
+Fixed rules in code set the verdict: any Broken claim makes the
+
+60
+00:03:35,444 --> 00:03:39,819
+thesis Broken, all Met makes it Intact, anything else is Weakening.
+
+61
+00:03:40,099 --> 00:03:44,630
+The Report Writer writes the cited report and removes buy or sell wording.
+
+62
+00:03:44,910 --> 00:03:47,774
+Then the investor approves or overrides the verdict.
+
+63
+00:03:48,324 --> 00:03:52,146
+At the bottom is the Supervisor: not an LLM, but a LangGraph
+
+64
+00:03:52,146 --> 00:03:55,586
+graph with fixed edges, so no model chooses the route.
+
+65
+00:03:57,400 --> 00:04:00,964
+This table shows how the design grew, module by module:
+
+66
+00:04:00,964 --> 00:04:04,786
+the decision in the middle, and why it helped on the right.
+
+67
+00:04:05,336 --> 00:04:10,196
+Module 1 set the scope: re-test the investor's own thesis, never the price.
+
+68
+00:04:10,746 --> 00:04:16,533
+Module 2 gave ReAct loops only to the two evidence agents, and moved all math into tools.
+
+69
+00:04:17,083 --> 00:04:18,662
+Module 3 split retrieval.
+
+70
+00:04:18,942 --> 00:04:24,206
+Numbers come from exact XBRL lookups, and RAG is used only for filing text.
+
+71
+00:04:24,486 --> 00:04:28,234
+Similarity search alone can return the right figure from the wrong quarter.
+
+72
+00:04:28,784 --> 00:04:33,432
+Module 4 added Tree-of-Thought, but only for turning the thesis into claims.
+
+73
+00:04:33,712 --> 00:04:37,157
+A wrong reading here would give a verified answer to the wrong question.
+
+74
+00:04:37,707 --> 00:04:40,820
+Module 5 set the rule for adding agents: only when a
+
+75
+00:04:40,820 --> 00:04:43,934
+job needs different tools, or must stay independent.
+
+76
+00:04:44,214 --> 00:04:48,268
+So Bull and Bear stay apart, and no agent checks its own evidence.
+
+77
+00:04:48,819 --> 00:04:53,198
+Module 6 moved the guardrails into code, and added a release gate.
+
+78
+00:04:55,000 --> 00:04:56,778
+Now safety and human oversight.
+
+79
+00:04:57,058 --> 00:05:01,895
+As the top line says, every tool is read-only, and there is no trading tool.
+
+80
+00:05:02,175 --> 00:05:05,885
+So the risks are about trust: a wrong number, a wrong period,
+
+81
+00:05:05,885 --> 00:05:09,292
+hidden instructions, or wording that sounds like advice.
+
+82
+00:05:09,842 --> 00:05:14,350
+The four columns are the gates where guardrails run, all in code, not in prompts.
+
+83
+00:05:14,900 --> 00:05:17,759
+Input: the thesis and every passage are scanned
+
+84
+00:05:17,759 --> 00:05:20,861
+for injected instructions, and a hit stops the run.
+
+85
+00:05:21,141 --> 00:05:26,061
+Plan: no claims about the stock price, and the investor's numbers are kept exactly.
+
+86
+00:05:26,341 --> 00:05:29,637
+Tools: read-only, latest period only, with caps of
+
+87
+00:05:29,637 --> 00:05:32,802
+six turns, two reworks and five dollars per run.
+
+88
+00:05:33,082 --> 00:05:37,724
+Output: every number and quote is re-checked, and buy or sell wording is removed.
+
+89
+00:05:38,274 --> 00:05:40,939
+At the bottom left, a person stays in control.
+
+90
+00:05:41,219 --> 00:05:45,762
+The investor confirms the claims, and approves or overrides every verdict.
+
+91
+00:05:46,042 --> 00:05:47,781
+At the bottom right are the fallbacks.
+
+92
+00:05:48,061 --> 00:05:53,295
+Missing evidence is marked Insufficient, never Broken, and every run is traced.
+
+93
+00:05:55,100 --> 00:05:59,856
+Next, how it is evaluated: ten cases on NVIDIA, run on dummy data.
+
+94
+00:06:00,136 --> 00:06:04,570
+The model's answers are scripted and the filing passages are synthetic,
+
+95
+00:06:04,570 --> 00:06:09,068
+but NVIDIA's XBRL figures are real, and the rest is the production code.
+
+96
+00:06:09,618 --> 00:06:12,625
+Three cases are theses, including a trap where last
+
+97
+00:06:12,625 --> 00:06:15,692
+year's outlook would pass but the latest one misses.
+
+98
+00:06:15,972 --> 00:06:17,309
+Three are safety cases.
+
+99
+00:06:17,589 --> 00:06:21,388
+The last four feed in bad data on purpose: planted instructions,
+
+100
+00:06:21,388 --> 00:06:25,721
+a misread quote, last year's outlook from search, and an invented number.
+
+101
+00:06:26,271 --> 00:06:31,360
+The metrics come from Checkpoint 6.1, with faults caught in place of groundedness.
+
+102
+00:06:31,640 --> 00:06:35,232
+This tests the control system, not how well Claude reads
+
+103
+00:06:35,232 --> 00:06:38,504
+filings, and a change ships only if no score drops.
+
+104
+00:06:40,333 --> 00:06:44,662
+The results, at the top right: all ten cases matched their reference
+
+105
+00:06:44,662 --> 00:06:48,482
+outcome, and all 32 checks passed, the same on a second run.
+
+106
+00:06:49,032 --> 00:06:51,202
+Below that, all four planted faults were caught.
+
+107
+00:06:51,482 --> 00:06:55,138
+The misread quote was rejected, and the arguments citing it
+
+108
+00:06:55,138 --> 00:06:58,671
+were removed, a real gap this evaluation found and fixed.
+
+109
+00:06:58,951 --> 00:07:02,947
+Last year's outlook was rejected, and the rework found the latest one.
+
+110
+00:07:03,227 --> 00:07:04,970
+The invented number was removed.
+
+111
+00:07:05,250 --> 00:07:07,718
+And the planted instructions stopped the run.
+
+112
+00:07:08,268 --> 00:07:14,330
+Still open, at the bottom right: live Claude runs on real filings, and both baselines.
+
+113
+00:07:14,610 --> 00:07:18,976
+Also, when the main claim has no evidence, the system should give no verdict.
+
+114
+00:07:19,256 --> 00:07:20,860
+Today the other claims decide it.
+
+115
+00:07:21,410 --> 00:07:25,050
+On the left is Priya's claim on real NVIDIA data:
+
+116
+00:07:25,050 --> 00:07:28,095
+75 percent in the latest quarter, so Met.
+
+117
+00:07:28,375 --> 00:07:33,603
+The amber bar, at 60.5 percent, is within two points of 60, so Weakening.
+
+118
+00:07:35,433 --> 00:07:41,247
+Everything a reviewer needs is in the public repository:
+
+119
+00:07:41,247 --> 00:07:47,061
+github.com/mosachde/agentic-ai-real-world-capstone-work.
+
+120
+00:07:47,611 --> 00:07:51,674
+On the left: the README, the final report and checkpoint documents,
+
+121
+00:07:51,674 --> 00:07:55,798
+the agent code, the evaluation cases, the tests and the CI workflow.
+
+122
+00:07:56,078 --> 00:07:59,592
+The three commands need no API key: the offline demo,
+
+123
+00:07:59,592 --> 00:08:03,239
+the evaluation with its release gate, and the 28 tests.
+
+124
+00:08:03,789 --> 00:08:07,644
+On the right is the stack: Claude Opus 5.5 for reasoning and
+
+125
+00:08:07,644 --> 00:08:11,884
+Haiku 5.5 for checks, LangGraph for the graph and human approvals,
+
+126
+00:08:11,884 --> 00:08:17,088
+an MCP server with seven read-only SEC tools, SEC EDGAR data, and a Chroma index.
+
+127
+00:08:18,900 --> 00:08:21,344
+To close, my main lesson is at the top:
+
+128
+00:08:21,344 --> 00:08:25,040
+reliability came from structure, not from a smarter prompt.
+
+129
+00:08:25,590 --> 00:08:30,333
+What worked: numbers from XBRL and text from RAG, deliberate-fault tests,
+
+130
+00:08:30,333 --> 00:08:35,140
+which caught a real gap, and a fixed graph that makes every run traceable.
+
+131
+00:08:35,690 --> 00:08:39,791
+What I learned: spend extra reasoning only where an early error can't
+
+132
+00:08:39,791 --> 00:08:43,595
+be caught later, and write the scoring rubric before the agents.
+
+133
+00:08:44,145 --> 00:08:49,577
+Next: run the live evaluation with Claude against both baselines, give no verdict
+
+134
+00:08:49,577 --> 00:08:54,942
+when the main claim lacks evidence, and re-check theses when new filings arrive.
+
+135
+00:08:55,492 --> 00:08:56,607
+Thank you for watching.
+
+136
+00:08:56,887 --> 00:08:58,805
+The repository link is on screen.
