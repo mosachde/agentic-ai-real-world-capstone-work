@@ -1,10 +1,14 @@
 Thesis Check: capstone presentation video
 Mohit Sachdeva | CMU Agentic AI and Applications | December 2026
 
-Additonal attempts to explain the project through these videos as well
+Presentation video (in this folder): Thesis Check - Final Presentation (AI narration).mp4
+Captions (in this folder): Thesis Check - Final Presentation (AI narration).srt
 
-Video link:
-1. https://notebooklm.link.google/JMYudVCuVTUg 
+Video link: https://github.com/mosachde/agentic-ai-real-world-capstone-work/blob/main/Capstone-Project-AI-CMU-Mohit-Sachdeva/Thesis%20Check%20-%20Final%20Presentation%20%28AI%20narration%29.mp4
+
+Running time: 9 minutes 2 seconds, 1080p
+Narration: a computer voice reads the script in the slides' speaker notes, while each slide is shown.
+
+Additional attempts to explain the project through these videos as well:
+1. https://notebooklm.link.google/JMYudVCuVTUg
 2. https://notebooklm.link.google/FNYjlTRBnWUf
-
-Running time: about 9-10 minutes
