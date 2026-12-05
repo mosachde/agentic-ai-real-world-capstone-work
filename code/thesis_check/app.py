@@ -44,16 +44,17 @@ with st.sidebar:
 
 ss = st.session_state
 if mode == "scripted demo":
-    st.info("Scripted demo: model answers are canned for Priya's NVIDIA thesis and the outlook passage is synthetic. "
+    st.info("Scripted demo: model answers are canned and the filing passages are synthetic. Scripted theses: Priya's "
+            "(sample profile), 'revenue growing more than 120% a year' and 'gross margin above 75% next quarter'. "
             "The workflow, guardrails, checks and NVIDIA's XBRL figures are real.")
 
 if start:
     if ss.get("tools"):
         ss["tools"].close()
     if mode == "scripted demo":
-        from demo.offline_demo import SYNTHETIC_OUTLOOK, ScriptedLLM, demo_tools
+        from demo.scripted import ScriptedLLM, demo_tools
         trace = Trace(out_dir=RUNS_DIR / "demo")
-        ss["tools"] = demo_tools(SYNTHETIC_OUTLOOK)
+        ss["tools"] = demo_tools()
         llm, memory = ScriptedLLM(trace), Memory(trace.dir / "memory.sqlite")
     else:
         from thesis_check import filings

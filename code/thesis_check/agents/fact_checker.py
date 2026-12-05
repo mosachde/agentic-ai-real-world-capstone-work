@@ -81,7 +81,9 @@ def check_arguments(claim: Claim, items: List[EvidenceItem], arguments: List[dic
         ok = not bad_nums and not bad_ids
         out.append(FactCheck(item_id=f"{claim.id}-{a['side']}-r{a['round']}", claim_id=claim.id, ok=ok,
                              reason="numbers and citations come from the evidence" if ok else
-                             f"unsupported numbers {bad_nums} / unknown ids {bad_ids}"))
+                             "; ".join(x for x in (f"number not in the evidence: {', '.join(f'{n:g}' for n in bad_nums)}"
+                                                   if bad_nums else "",
+                                                   f"unknown evidence ids: {', '.join(bad_ids)}" if bad_ids else "") if x)))
     return out
 
 

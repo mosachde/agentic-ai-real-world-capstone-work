@@ -259,8 +259,25 @@ def build(ctx: Ctx):
     def n_report(state):
         from .schemas import Verdict
         results = [ClaimResult(**r) for r in state["results"]]
+        # A debate argument that failed the Fact-Checker (a number or citation not in the evidence), or that cites
+        # evidence the Fact-Checker rejected, never reaches the investor: it is left out and listed as removed.
+        failed = {x["item_id"]: x["reason"] for checks in (state.get("fact_checks") or {}).values()
+                  for x in checks if not x["ok"]}
+        args, removed = {}, []
+        for cid, lst in (state.get("arguments") or {}).items():
+            for a in lst:
+                iid = f"{cid}-{a['side']}-r{a['round']}"
+                bad = sorted(set(a.get("cited_evidence_ids") or []) & set(failed))
+                if iid in failed:
+                    removed.append(f"{iid} ({failed[iid]})")
+                elif bad:
+                    removed.append(f"{iid} (cites rejected evidence {', '.join(bad)})")
+                else:
+                    args.setdefault(cid, []).append(a)
+        if removed:
+            tr.log("guardrail", gate="output", target="debate", decision="removed", items=removed)
         md = report_writer.write(ctx, state["thesis"], state["investor"]["name"], results, Verdict(**state["verdict"]),
-                                 evidence_of(state), state.get("arguments", {}), state["periods"], tr.summary())
+                                 evidence_of(state), args, state["periods"], tr.summary(), removed=removed)
         (tr.dir / "report.md").write_text(md)
         return {"report_md": md}
 

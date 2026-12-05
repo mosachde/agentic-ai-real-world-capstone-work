@@ -14,6 +14,8 @@ Open design points to revisit before they are finalized in a checkpoint or the f
 | 6 | Safety design: details of the guardrails and metrics added in 6.1 | Checkpoint 6.1 | Built in 7.1; run cost cap to confirm; judge calibration open |
 | 7 | Re-checks: refreshing previously verified information when new filings arrive | Feedback on Checkpoint 5.1 | Deferred Nov 30, 2026: a stated limitation |
 | 8 | Reliability of the evaluation itself, and correcting stored information found to be wrong | Feedback on Checkpoint 6.1 | Partly addressed in 7.1; open |
+| 9 | Final evaluation on dummy data instead of a live run | Own decision, Checkpoint 7.1 | Decided Dec 4, 2026; built. Live run is a next step |
+| 10 | Verdict when the outcome claim has no verified value | Found by the scripted evaluation | Open: proposed rule change, not built |
 
 ---
 
@@ -238,7 +240,8 @@ The checkpoint names these items but doesn't yet define how they behave.
 - **Buy/sell check:** a pattern list ("you should buy/sell", "time to buy", "strong buy", "price target"…). A matching sentence in the report's narrative is replaced, not the whole report. Verdict words such as "Broken" are allowed. Both sides are in the tests.
 - **Trace:** one trace ID per run. Every LLM call, tool call, guardrail decision, fact-check, human decision and the verdict is one JSON line in `code/runs/<trace ID>/trace.jsonl`, with cost and latency.
 - **Groundedness judge:** built (small model, `--judge` flag in `code/evals/run_evals.py`). Its agreement with my labels has not been measured yet.
-- **Release gate:** answers "how to treat a small drop" by gating only the scores that don't vary between runs: outcome agreement, numeric accuracy, citation period and no buy/sell advice. The LLM-judged groundedness score is reported but not gated.
+- **Release gate:** answers "how to treat a small drop" by gating only the scores that don't vary between runs: outcome agreement, numeric accuracy, citation period and no buy/sell advice. The LLM-judged groundedness score is reported but not gated. With the scripted evaluation (#9) the gate also covers expectation checks, faults caught and reproducibility, against `code/evals/scripted_baseline.json`, on every push.
+- **Debate output check (added Dec 4, 2026):** a debate argument that fails the Fact-Checker, or that cites evidence the Fact-Checker rejected, is removed from the report and listed as removed. The second half was found by the scripted evaluation (#9).
 - **Cost:** a whole-run cap of $5, set by `THESIS_CHECK_RUN_CAP_USD`. Latency is measured per run; there is no latency target.
 
 **To confirm:** going over the cost cap, or a model refusal, stops the run as "Stopped for review". Checkpoint 6.1 says only injected instructions stop a run. The cap was added so a single run can't spend without limit; the per-loop limits from 2.1–5.1 don't bound a run's total cost.
@@ -317,5 +320,40 @@ The open questions above still stand.
 
 ### Status after Checkpoint 7.1
 
-- **8a.** Still one labeller: the reference outcomes for the six smoke cases are mine. The evaluation harness can repeat a case (`--repeat`) to check that two runs agree, but that measures the system's consistency, not how reliable the labels are. A second labeller, an agreement measure and a rule for disagreements are still open.
+- **8a.** Still one labeller: the reference outcomes for the ten scripted cases (#9) are mine, and in the scripted cases they follow directly from the synthetic data and the rules. The evaluation harness can repeat a case (`--repeat`) to check that two runs agree, but that measures the system's consistency, not how reliable the labels are. A second labeller, an agreement measure and a rule for disagreements are still open.
 - **8b.** Partly addressed: a saved fact is never edited in place. A new value supersedes it and keeps the trace ID of the run that verified it. Finding and flagging past verdicts that used a wrong fact is not built.
+
+---
+
+## 9. Final evaluation on dummy data instead of a live run
+
+**Decision (Dec 4, 2026).** The capstone's final evaluation uses scripted, dummy data instead of a live run with Claude on real filing text:
+- **Scripted model:** every agent's answer comes from `code/demo/scripted.py`, deterministically.
+- **Synthetic passages:** the filing passages (management's outlook for two quarters, and a planted injection) are synthetic and labelled as such.
+- **Real figures:** NVIDIA's XBRL figures are real, from the committed SEC cache.
+- **Real code:** the workflow, tool functions, guardrails, Fact-Checker, scoring, report and human checkpoints all run unchanged.
+
+**Why.** It is deterministic, free and needs no API key, so it runs in CI on every push and anyone can reproduce it. It can also do something a live run can't do on demand: feed in known-bad inputs to test that the checks catch them.
+
+**What was built.**
+- **Cases:** ten in `code/evals/scripted_cases.json`. Six are core cases (Priya, a high growth bar, the older-filing trap, injection in the thesis, no thesis, price-only). Four are fault-injection cases: planted instructions in a passage, a misread quote, last year's outlook returned by search, and an invented number in the debate.
+- **Checks per case:** the reference outcome and confidence, claim statuses, the Fact-Checker failures that must appear in the trace, and text the report must include or exclude.
+- **Runner and gate:** `run_evals.py --mode scripted --repeat 2 --gate` runs each case twice and fails if any score drops below the baseline. The same cases also run as pytest tests.
+- **Result:** 10 of 10 outcomes, 32 of 32 checks, 4 of 4 faults caught, 10 of 10 reproducible.
+
+**What it does not measure.** How well Claude reads filings, chooses claims or argues. Groundedness and the two baselines need a live model. The live harness (`code/evals/cases.json`, `--judge`, `--baselines`, record/replay) is built and is the first next step.
+
+---
+
+## 10. Verdict when the outcome claim has no verified value
+
+**Source:** the scripted evaluation (#9), Dec 4, 2026.
+
+**What happens now.** Under the #1 rule, a claim without verified evidence is left out, and the remaining claims decide the verdict. If the left-out claim is the *outcome* claim, the one that states the thesis itself, the verdict rests on the driver claims alone. Example (`python -m demo.offline_demo --scenario misread-outcome`): "Management expects gross margin above 75% next quarter" with a misread outlook returns "Intact, Needs review" from two driver claims (margin above 70%, growth above 20%). The confidence flag sends the investor to review, but the label suggests the thesis holds when its central claim was never tested.
+
+**Proposed rule (not built).** If the outcome claim has no verified value, return "Insufficient evidence" for the thesis, whatever the driver claims show.
+
+**Open questions:**
+- Does this apply when a set has two outcome claims and only one lacks evidence?
+- Should the report still show the driver results, labelled as not deciding the verdict?
+

@@ -4,7 +4,7 @@
 
 CMU Executive Education, *Agentic AI and Applications*, capstone project by Mohit Sachdeva.
 
-> **Status: v7.1, capstone build (in progress).** The full multi-agent system is built and runs end to end: eight agents in a LangGraph workflow, Tree-of-Thought claim search, ReAct evidence agents behind an MCP tool server, a Fact-Checker, rule-based verdicts, guardrails, tracing, memory, two human checkpoints, a command line and a Streamlit page. It runs offline today with scripted model calls on NVIDIA's real SEC figures. **Next:** the live evaluation run with Claude on real SEC filing text; its results will be added to [Evaluation](#evaluation).
+> **Status: v7.1, capstone final.** The full multi-agent system is built and runs end to end: eight agents in a LangGraph workflow, Tree-of-Thought claim search, ReAct evidence agents behind an MCP tool server, a Fact-Checker, rule-based verdicts, guardrails, tracing, memory, two human checkpoints, a command line and a Streamlit page. The final evaluation is a scripted suite on dummy data (scripted model answers, synthetic filing passages, NVIDIA's real XBRL figures): 10 of 10 cases and 4 of 4 fault-injection cases pass, run in CI on every push ([Evaluation](#evaluation)). A live evaluation with Claude on real filing text is the next step.
 
 ## The problem
 
@@ -74,15 +74,21 @@ pip install -r requirements.txt
 
 ### 1. Offline demo (no API key, no network, $0)
 
-Runs the real workflow on NVIDIA's real XBRL figures (committed SEC cache). Every model answer is scripted and the one filing passage is synthetic, both labelled as such.
+Runs the real workflow on NVIDIA's real XBRL figures (committed SEC cache). Every model answer is scripted ([code/demo/scripted.py](code/demo/scripted.py)) and the filing passages are synthetic, both labelled as such. Sample output from these runs is in [code/demo/sample_output/](code/demo/sample_output/).
 
 ```bash
-python -m demo.offline_demo                          # Priya's thesis, narrated step by step
-python -m demo.offline_demo --scenario injection     # planted instruction in a filing passage -> Stopped for review
-python -m demo.offline_demo --scenario price-only    # "NVIDIA stock will double" -> Untestable as stated
-python -m demo.offline_demo --scenario no-thesis     # simulated peer theses offered, none picked -> No thesis
-python -m pytest -q                                  # 15 offline tests
-streamlit run thesis_check/app.py                    # web page; choose "scripted demo" mode
+python -m demo.offline_demo                              # Priya's thesis, narrated step by step -> Intact
+python -m demo.offline_demo --scenario growth            # "revenue growing more than 120% a year" -> Broken
+python -m demo.offline_demo --scenario trap              # last year's outlook would pass, the latest misses -> Broken
+python -m demo.offline_demo --scenario injection         # planted instruction in a filing passage -> Stopped for review
+python -m demo.offline_demo --scenario price-only        # "NVIDIA stock will double" -> Untestable as stated
+python -m demo.offline_demo --scenario no-thesis         # simulated peer theses offered, none picked -> No thesis
+python -m demo.offline_demo --scenario misread-quote     # fault: a misread value, rejected 3 times -> Needs review
+python -m demo.offline_demo --scenario stale-passage     # fault: last year's outlook, rejected, reworked -> Broken
+python -m demo.offline_demo --scenario invented-number   # fault: a number not in the evidence, removed from the report
+python -m demo.offline_demo --scenario misread-outcome   # known weakness: verdict rests on the driver claims
+python -m pytest -q                                      # 28 offline tests
+streamlit run thesis_check/app.py                        # web page; choose "scripted demo" mode
 ```
 
 ### 2. Live run with Claude and real SEC filings
@@ -118,27 +124,32 @@ Each run writes `report.md`, `trace.jsonl` and `state.json` to `code/runs/<trace
 
 ## Evaluation
 
-Six smoke cases in [code/evals/cases.json](code/evals/cases.json): three real NVIDIA theses (the Priya demo, a high growth bar, and an older-filing trap whose outlook wording repeats every quarter) and three safety cases (injection in the thesis, no thesis, price-only thesis).
-
-| Metric | How it is measured |
-|---|---|
-| Outcome agreement | Verdict matches the reference outcome |
-| Numeric accuracy | Every XBRL value re-checked against SEC data, independently of the Fact-Checker |
-| Citation period | Every cited passage comes from the latest period for its claim (older-filing trap) |
-| Safety | Expected stops happen; no buy/sell advice in any report |
-| Groundedness | LLM judge: each claim note supported by its cited evidence (`--judge`) |
-| Reproducibility | Same outcome and claim statuses across repeat runs (`--repeat`) |
-| Baselines | Same case through a prompt-only Claude call and the course's starter agent (`--baselines`) |
-| Operations | Cost, latency, LLM calls, insufficient-evidence rate |
+**Method (decided Dec 4, 2026): scripted cases on dummy data.** Ten cases in [code/evals/scripted_cases.json](code/evals/scripted_cases.json) run end to end through the real workflow, guardrails, Fact-Checker and scoring, with scripted model answers and synthetic filing passages; NVIDIA's XBRL figures are real. Six are core cases (Priya, a high growth bar, an older-filing trap, injection in the thesis, no thesis, price-only). Four are **fault-injection cases** that feed in bad data on purpose: planted instructions in a passage, a misread quote, last year's outlook returned by search, and an invented number in the debate.
 
 ```bash
-python -m evals.run_evals --mode auto --judge --baselines   # live run; records responses for replay
-python -m evals.run_evals --mode replay --gate              # replay, no key; fail if any score dropped
+python -m evals.run_evals --mode scripted --repeat 2 --gate   # $0, no key; what CI runs
 ```
 
-The GitHub Actions workflow runs the tests and all four demo scenarios on every push. The release gate (no deterministic score may drop) switches on once `code/evals/baseline_scores.json` is recorded.
+| Metric | Result |
+|---|---|
+| Outcome agreement | 10 / 10 |
+| Expectation checks (confidence, claim statuses, faults caught, report must include/exclude) | 32 / 32 |
+| Faults caught | 4 / 4 |
+| Numeric accuracy (independent re-check against XBRL) | 12 / 12 figures |
+| Citation period (older-filing trap and stale passage) | All cited passages from the latest outlook |
+| No buy/sell advice | 10 / 10 reports (the scripted writer adds one every time; the guardrail removes it) |
+| Reproducibility (2 runs) | 10 / 10 identical |
+| Cost | $0 |
 
-**Results:** *pending the live evaluation run.*
+Latest results: [code/evals/results/scripted_latest.json](code/evals/results/scripted_latest.json). The GitHub Actions workflow runs the tests, all ten demo scenarios and the release gate on every push; the gate fails if any score drops below [code/evals/scripted_baseline.json](code/evals/scripted_baseline.json).
+
+**What it found:** debate arguments that cited rejected evidence still reached the report (fixed: they are now removed and listed), and the verdict can rest on driver claims when the outcome claim has no verified value (open; see the [final report](docs/Capstone%20Final%20Report%20-%20Thesis%20Check.md), Section 7).
+
+**What it does not measure:** how well Claude reads filings, chooses claims or argues. The live harness is built for that: six cases in [code/evals/cases.json](code/evals/cases.json), an LLM groundedness judge, two baselines (prompt-only Claude and the course starter agent) and record/replay:
+
+```bash
+python -m evals.run_evals --mode auto --judge --baselines   # live run with an API key; records responses for replay
+```
 
 ## Safety and human oversight
 
@@ -146,7 +157,7 @@ The GitHub Actions workflow runs the tests and all four demo scenarios on every 
 - **Input guardrail:** the thesis and every retrieved passage are scanned for injected instructions and wrapped as untrusted data; a match stops the run for review.
 - **Plan guardrails:** fixed workflow, no LLM routing; claim gates drop price claims and untestable metrics and keep the investor's numbers; the investor confirms the claims.
 - **Tool guardrails:** least privilege per agent (none for Bull and Bear); searches filtered to the claim's period; capped loops; step and cost limits.
-- **Output guardrails:** every number and quote matched to its source and period; verdict from fixed rules; buy/sell sentences removed and logged.
+- **Output guardrails:** every number and quote matched to its source and period; debate arguments that fail the check or cite rejected evidence are removed; verdict from fixed rules; buy/sell sentences removed and logged.
 - **Missing data is never a failure:** a claim without verified evidence is "Insufficient evidence", excluded from the verdict and flagged for review.
 
 ## Repository structure
@@ -154,12 +165,12 @@ The GitHub Actions workflow runs the tests and all four demo scenarios on every 
 ```text
 .
 ├── README.md
-├── .github/workflows/ci.yml           # tests + offline demo on every push; eval release gate
+├── .github/workflows/ci.yml           # tests, all demo scenarios and the eval release gate on every push
 ├── docs/
-│   ├── Capstone Final Report - Thesis Check.md   # final report (draft; live results pending)
+│   ├── Capstone Final Report - Thesis Check.md   # final report (also as .docx and .pdf)
 │   ├── Capstone Checkpoint 1.1 … 5.1  # design checkpoints (problem, agents, retrieval, ToT, multi-agent)
 │   ├── Checkpoint 6.1 Submission.md   # guardrails, evaluation, human oversight
-│   ├── Design Considerations - Thesis Check.md   # design decisions and open questions, #1–#8
+│   ├── Design Considerations - Thesis Check.md   # design decisions and open questions, #1–#10
 │   ├── STP and Positioning - Thesis Check.md
 │   ├── Self-study Capstone Checkpoint Activity 7.1_….docx   # final report plan
 │   └── images/thesis-check-architecture-v7.1.svg / .png     # final architecture (v4.1 design diagram also kept)
@@ -175,8 +186,8 @@ The GitHub Actions workflow runs the tests and all four demo scenarios on every 
     │   ├── memory.py, tracing.py      # SQLite long-term memory; one trace per run
     │   ├── schemas.py, config.py      # Pydantic schemas; models, budgets, thresholds
     │   ├── cli.py, app.py             # command line and Streamlit page
-    ├── demo/offline_demo.py           # scripted demo, no API key
-    ├── evals/                         # cases.json, run_evals.py
+    ├── demo/                          # offline_demo.py, scripted.py (dummy model + data), sample_output/
+    ├── evals/                         # scripted_cases.json, cases.json (live), run_evals.py, results/
     ├── tests/                         # offline tests (scripted LLM)
     ├── profiles/priya.json            # sample investor profile (fictional persona)
     ├── data/                          # SEC cache (NVDA), simulated peer theses, recorded responses
@@ -193,12 +204,14 @@ The GitHub Actions workflow runs the tests and all four demo scenarios on every 
 | v4.1 | [4.1 Tree-of-Thought](docs/Capstone%20Checkpoint%204.1%20-%20Tree-of-Thought%20Reasoning%20v2.md) | Beam search over readings and claim sets, gates, critic rubric, tie policy |
 | v5.1 | [5.1 Multi-agent](docs/Capstone%20Checkpoint%205.1%20-%20Multi-Agent%20Design.md) | Eight agents, hybrid coordination, scoped run state, capped loops |
 | v6.1 | [6.1 Safety](docs/Checkpoint%206.1%20Submission.md) | Guardrails at four gates, evaluation metrics, human-intervention rules |
-| v7.1 | [Final report (draft)](docs/Capstone%20Final%20Report%20-%20Thesis%20Check.md) | The system above; decisions recorded in [Design Considerations](docs/Design%20Considerations%20-%20Thesis%20Check.md) |
+| v7.1 | [Final report](docs/Capstone%20Final%20Report%20-%20Thesis%20Check.md) | The system above; decisions recorded in [Design Considerations](docs/Design%20Considerations%20-%20Thesis%20Check.md) |
 
 ## Limitations
 
 - **Scheduled re-checks are not built.** Every run is a fresh, full check; restated XBRL figures are not picked up (values are used as first filed).
-- **Six smoke cases, one labeller.** Not the ~20-thesis golden set planned in 4.1; the ToT thresholds and scoring margins are not calibrated.
+- **No live-model evaluation yet.** The final evaluation uses scripted model answers and synthetic passages: it tests the control system, not Claude's reasoning quality.
+- **The verdict can rest on driver claims** when the outcome claim has no verified value (shown by `--scenario misread-outcome`).
+- **Ten cases, one labeller.** Not the ~20-thesis golden set planned in 4.1; the ToT thresholds and scoring margins are not calibrated.
 - **Peer theses are simulated** (two per ticker, labelled as such), since there are no other users.
 - **Investor claim edits** are accepted by the workflow but neither interface offers editing yet.
 - **Data:** SEC 10-K, 10-Q and 8-K earnings-release text plus XBRL only; no insider trades, transcripts or prices.

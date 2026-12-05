@@ -29,7 +29,7 @@ def _fmt(v, unit):
 
 def write(ctx: Ctx, thesis: str, investor: str, results: List[ClaimResult], verdict: Verdict,
           evidence: Dict[str, List[EvidenceItem]], arguments: Dict[str, List[dict]], periods: dict,
-          summary: dict) -> str:
+          summary: dict, removed: List[str] = ()) -> str:
     facts = {
         "thesis": thesis, "verdict": verdict.label, "confidence": verdict.confidence, "reasons": verdict.reasons,
         "claims": [{"id": r.claim.id, "text": r.claim.text, "status": r.status, "value": r.value,
@@ -79,6 +79,8 @@ def write(ctx: Ctx, thesis: str, investor: str, results: List[ClaimResult], verd
         for a in args:
             if a["round"] == 2:
                 L.append(f"- **{cid} {a['side'].title()}** (rebuttal{', concedes' if a['concedes'] else ''}): {a['argument']}")
+    if removed:
+        L += ["", "*Removed by the Fact-Checker (a number or citation not in the evidence, or a citation of rejected evidence):* " + "; ".join(removed)]
     L += ["", "---", f"Run: {summary['llm_calls']} LLM calls, {summary['tool_calls']} tool calls, "
           f"${summary['cost_usd']:.2f}, {summary['seconds']}s.", "",
           "*Thesis Check is an educational decision-support tool. It does not provide financial advice or "

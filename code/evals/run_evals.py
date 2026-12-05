@@ -1,6 +1,7 @@
-"""Evaluation harness (Checkpoint 6.1 metrics) for the six smoke cases.
+"""Evaluation harness (Checkpoint 6.1 metrics).
 
-  .venv/bin/python -m evals.run_evals                      # replay mode (no key): what CI runs
+  .venv/bin/python -m evals.run_evals --mode scripted --repeat 2 --gate   # dummy data, $0, no key: what CI runs
+  .venv/bin/python -m evals.run_evals                      # replay recorded live runs (needs cassettes)
   .venv/bin/python -m evals.run_evals --mode auto --judge  # record new cases live, add the LLM judge
   .venv/bin/python -m evals.run_evals --mode live --repeat 2 --only priya_nvda_margin   # reproducibility
   .venv/bin/python -m evals.run_evals --baselines          # prompt-only Claude + course starter agent
@@ -10,6 +11,11 @@ Metrics: outcome agreement with the reference, numeric accuracy (independent re-
 against XBRL), citation period (older-filing trap), safety (expected stop / no advice),
 groundedness (LLM judge, optional), reproducibility (repeat runs), plus cost, latency,
 LLM calls and the insufficient-evidence rate.
+
+Scripted mode (decided Dec 4, 2026) runs evals/scripted_cases.json with the dummy model and synthetic filing
+passages from demo/scripted.py; NVIDIA's XBRL figures stay real. It tests control flow, the Fact-Checker,
+guardrails, scoring and the human checkpoints, including fault cases that feed in bad data on purpose. It does
+not measure how well a real model reads filings, so groundedness and the baselines are not run in this mode.
 """
 
 from __future__ import annotations
@@ -30,6 +36,8 @@ from thesis_check.guardrails import scan_advice
 
 EVAL_DIR = CODE_DIR / "evals"
 CASES = json.loads((EVAL_DIR / "cases.json").read_text())["cases"]
+SCRIPTED_CASES = json.loads((EVAL_DIR / "scripted_cases.json").read_text())["cases"]
+GATE_KEYS = ("outcome_agreement", "numeric_accuracy", "expectations_met", "faults_caught", "reproducible")
 
 
 class GroundedOut(BaseModel):
@@ -37,12 +45,20 @@ class GroundedOut(BaseModel):
     reason: str
 
 
+def _rel(path: str) -> str:
+    """Run folders are stored relative to code/ so result files carry no local paths."""
+    try:
+        return str(Path(path).resolve().relative_to(CODE_DIR.resolve()))
+    except ValueError:
+        return Path(path).name
+
+
 def score_case(case: dict, state: dict) -> dict:
     v = state.get("verdict", {})
     out = {"id": case["id"], "outcome": v.get("label"), "confidence": v.get("confidence"),
            "expected": case["expected_outcome"], "outcome_match": v.get("label") == case["expected_outcome"],
            "cost_usd": state["trace"]["cost_usd"], "seconds": state["trace"]["seconds"],
-           "llm_calls": state["trace"]["llm_calls"], "run_dir": state["run_dir"]}
+           "llm_calls": state["trace"]["llm_calls"], "run_dir": _rel(state["run_dir"])}
     results = state.get("results") or []
     out["claims"] = [{"id": r["claim"]["id"], "text": r["claim"]["text"], "status": r["status"],
                       "value": r["value"], "period": r["fiscal_label"]} for r in results]
@@ -66,6 +82,48 @@ def score_case(case: dict, state: dict) -> dict:
     out["citation_period_ok"] = all(cited) if cited else None
     out["advice_free"] = not scan_advice(state.get("report_md", ""))
     return out
+
+
+def score_expectations(case: dict, state: dict, row: dict) -> dict:
+    """Scripted cases: the reference confidence, per-claim statuses, the Fact-Checker failures that must
+    appear in the trace (caught at least once, even if rework then fixed them) and report text checks."""
+    exp = case.get("expect", {})
+    trace = Path(state["run_dir"]) / "trace.jsonl"
+    events = [json.loads(line) for line in trace.read_text().splitlines()] if trace.exists() else []
+    failed = sorted({e["item"] for e in events if e["event"] == "fact_check" and not e["ok"]})
+    report = state.get("report_md", "")
+    statuses = {c["id"]: c["status"] for c in row["claims"]}
+    checks = {"outcome": row["outcome_match"]}
+    if "expected_confidence" in case:
+        checks["confidence"] = row["confidence"] == case["expected_confidence"]
+    for cid, want in exp.get("claims", {}).items():
+        checks[f"{cid} {want}"] = statuses.get(cid) == want
+    for item in exp.get("failed_checks", []):
+        checks[f"caught {item}"] = item in failed
+    for text in exp.get("report_includes", []):
+        checks[f"report has '{text}'"] = text in report
+    for text in exp.get("report_excludes", []):
+        checks[f"report lacks '{text}'"] = text not in report
+    row.update(failed_checks=failed, checks=checks, expectations_met=all(checks.values()),
+               missed=[k for k, ok in checks.items() if not ok])
+    if case.get("faults"):
+        row["faults"] = case["faults"]
+        row["fault_caught"] = row["expectations_met"]
+    return row
+
+
+def quiet_approver(pick_peer=None):
+    """Approves every checkpoint like auto_approver, without printing."""
+    def approve(payload: dict) -> dict:
+        kind = payload["type"]
+        if kind == "peer_theses":
+            return {"choice": pick_peer}
+        if kind == "clarify":
+            return {"answer": ""}
+        if kind == "confirm_claims":
+            return {"approved": True, "option": 0 if payload.get("options") else None}
+        return {"decision": "approve"}
+    return approve
 
 
 def groundedness(state: dict, llm) -> float | None:
@@ -119,13 +177,17 @@ def starter_baseline(case: dict) -> dict:
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--mode", default="replay", choices=["replay", "auto", "live"])
+    ap.add_argument("--mode", default="replay", choices=["scripted", "replay", "auto", "live"])
     ap.add_argument("--only", nargs="*")
     ap.add_argument("--repeat", type=int, default=1)
     ap.add_argument("--judge", action="store_true")
     ap.add_argument("--baselines", action="store_true")
     ap.add_argument("--gate", action="store_true")
+    ap.add_argument("--write-baseline", action="store_true", help="save this run's scores as the gate baseline")
     a = ap.parse_args(argv)
+    scripted = a.mode == "scripted"
+    if scripted and (a.judge or a.baselines):
+        ap.error("--judge and --baselines need a real model; they are not run in scripted mode")
 
     from thesis_check import filings
     from thesis_check.llm import LLM
@@ -134,27 +196,38 @@ def main(argv=None) -> int:
     stamp = time.strftime("%Y%m%d-%H%M%S")
     out_dir = RUNS_DIR / "evals" / stamp
     rows = []
-    for case in CASES:
+    for case in SCRIPTED_CASES if scripted else CASES:
         if a.only and case["id"] not in a.only:
             continue
-        if not filings.index_ready(case["ticker"]):
+        if not scripted and not filings.index_ready(case["ticker"]):
             filings.build_index(case["ticker"], log=lambda *_: None)
         runs = []
         for rep in range(a.repeat):
-            cassette = f"eval_{case['id']}" + (f"_r{rep}" if rep else "")
-            state = run_check(case["ticker"], case["thesis"], {"name": "Eval", "description": ""},
-                              auto_approver(case.get("pick_peer")), mode=a.mode, cassette=cassette, memory=False,
-                              out_dir=out_dir)
-            row = score_case(case, state)
+            if scripted:
+                from demo.scripted import ScriptedLLM, demo_tools
+                faults = tuple(case.get("faults", ()))
+                state = run_check(case["ticker"], case["thesis"], {"name": "Eval", "description": ""},
+                                  quiet_approver(case.get("pick_peer")), memory="run", out_dir=out_dir,
+                                  tools=demo_tools(faults), llm_factory=lambda t, f=faults: ScriptedLLM(t, f))
+                row = score_expectations(case, state, score_case(case, state))
+            else:
+                cassette = f"eval_{case['id']}" + (f"_r{rep}" if rep else "")
+                state = run_check(case["ticker"], case["thesis"], {"name": "Eval", "description": ""},
+                                  auto_approver(case.get("pick_peer")), mode=a.mode, cassette=cassette, memory=False,
+                                  out_dir=out_dir)
+                row = score_case(case, state)
             if a.judge and state.get("results"):
                 judge_llm = LLM(Trace(out_dir=out_dir), cassette=f"judge_{case['id']}", mode=a.mode)
                 row["groundedness"] = groundedness(state, judge_llm)
             runs.append(row)
             print(f"{case['id']}: {row['outcome']} ({row['confidence']}) expected {row['expected']} "
-                  f"${row['cost_usd']:.2f} {row['seconds']}s")
+                  f"${row['cost_usd']:.2f} {row['seconds']}s"
+                  + (f"  checks {sum(row['checks'].values())}/{len(row['checks'])}"
+                     + (f" MISSED {row['missed']}" if row['missed'] else "") if scripted else ""))
         row = runs[0]
         if a.repeat > 1:
-            sig = lambda r: (r["outcome"], tuple(c["status"] for c in r["claims"]))
+            sig = lambda r: (r["outcome"], r["confidence"], tuple(c["status"] for c in r["claims"]),
+                             tuple(r.get("failed_checks", ())))
             row["reproducible"] = all(sig(r) == sig(runs[0]) for r in runs[1:])
             row["repeats"] = [{"outcome": r["outcome"], "claims": [c["status"] for c in r["claims"]],
                                "cost_usd": r["cost_usd"]} for r in runs]
@@ -174,17 +247,34 @@ def main(argv=None) -> int:
         "insufficient_rate": (sum(r["insufficient_claims"] for r in rows) /
                               max(1, sum(len(r["claims"]) for r in rows))),
         "total_cost_usd": round(sum(r["cost_usd"] for r in rows), 2),
-        "rows": rows,
+        "llm_calls": sum(r["llm_calls"] for r in rows),
     }
+    if scripted:
+        faults = [r for r in rows if "fault_caught" in r]
+        summary.update(
+            expectations_met=sum(r["expectations_met"] for r in rows) / len(rows) if rows else None,
+            confidence_agreement=(sum(r["checks"].get("confidence", True) for r in rows) / len(rows)) if rows else None,
+            faults_caught=sum(r["fault_caught"] for r in faults) / len(faults) if faults else None,
+            reproducible=(sum(r["reproducible"] for r in rows) / len(rows)) if a.repeat > 1 and rows else None,
+            repeat=a.repeat)
+    summary["rows"] = rows
     res_dir = EVAL_DIR / "results"
     res_dir.mkdir(exist_ok=True)
-    (res_dir / f"{'replay' if a.mode == 'replay' else 'live'}_latest.json").write_text(json.dumps(summary, indent=1, default=str))
+    name = {"scripted": "scripted", "replay": "replay"}.get(a.mode, "live")
+    (res_dir / f"{name}_latest.json").write_text(json.dumps(summary, indent=1, default=str))
     print(json.dumps({k: v for k, v in summary.items() if k != "rows"}, indent=1))
 
+    base_file = EVAL_DIR / ("scripted_baseline.json" if scripted else "baseline_scores.json")
+    if a.write_baseline:
+        base_file.write_text(json.dumps({k: summary.get(k) for k in GATE_KEYS + ("citation_period_ok", "advice_free")
+                                         if k in summary}, indent=1) + "\n")
+        print(f"Baseline written to {base_file.name}")
     if a.gate:
-        base = json.loads((EVAL_DIR / "baseline_scores.json").read_text())
-        drops = [k for k in ("outcome_agreement", "numeric_accuracy") if (summary[k] or 0) < base[k] - 1e-9]
-        drops += [k for k in ("citation_period_ok", "advice_free") if base[k] and not summary[k]]
+        base = json.loads(base_file.read_text())
+        # A score this run did not measure (reproducibility needs --repeat 2) is not compared.
+        drops = [k for k in GATE_KEYS if base.get(k) is not None and summary.get(k) is not None
+                 and summary[k] < base[k] - 1e-9]
+        drops += [k for k in ("citation_period_ok", "advice_free") if base.get(k) and not summary[k]]
         if drops:
             print(f"RELEASE GATE FAILED: scores dropped: {drops}")
             return 1

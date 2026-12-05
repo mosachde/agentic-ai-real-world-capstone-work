@@ -1,0 +1,9 @@
+{
+ "outcome_agreement": 1.0,
+ "numeric_accuracy": 1.0,
+ "expectations_met": 1.0,
+ "faults_caught": 1.0,
+ "reproducible": 1.0,
+ "citation_period_ok": true,
+ "advice_free": true
+}

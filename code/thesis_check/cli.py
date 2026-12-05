@@ -79,8 +79,11 @@ def auto_approver(pick_peer=None):
 
 
 def run_check(ticker: str, thesis: str, investor: dict, approver, mode: str = None, cassette: str = "default",
-              memory: bool = True, tools=None, out_dir: Path = None) -> dict:
-    """Run one thesis check end to end. Returns the final state plus trace summary."""
+              memory: bool = True, tools=None, out_dir: Path = None, llm_factory=None) -> dict:
+    """Run one thesis check end to end. Returns the final state plus trace summary.
+
+    `llm_factory(trace)` replaces Claude with another model client (the scripted evaluation uses this).
+    """
     from .agents import Ctx
     from .graph import build, run
     from .llm import LLM, BudgetExceeded, LLMRefusal
@@ -92,8 +95,9 @@ def run_check(ticker: str, thesis: str, investor: dict, approver, mode: str = No
     own_tools = tools is None
     tools = tools or McpTools()
     try:
-        ctx = Ctx(llm=LLM(trace, cassette=cassette, mode=mode), tools=tools, trace=trace,
-                  memory=Memory() if memory else None, ticker=ticker.upper())
+        llm = llm_factory(trace) if llm_factory else LLM(trace, cassette=cassette, mode=mode)
+        ctx = Ctx(llm=llm, tools=tools, trace=trace, memory=(Memory(trace.dir / "memory.sqlite") if memory == "run"
+                                                               else Memory() if memory else None), ticker=ticker.upper())
         graph = build(ctx)
         trace.log("config", cassette=cassette)
         try:
