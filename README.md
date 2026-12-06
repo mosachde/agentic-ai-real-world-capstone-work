@@ -180,6 +180,7 @@ python -m evals.run_evals --mode auto --judge --baselines   # live run with an A
 │   ├── Self-study Capstone Checkpoint Activity 7.1_….docx   # final report plan
 │   └── images/thesis-check-architecture-v7.1.svg / .png     # final architecture (v4.1 design diagram also kept)
 └── code/
+    ├── README.md                      # code layout and how to run it
     ├── thesis_check/
     │   ├── graph.py                   # Supervisor: the LangGraph workflow, routes, human checkpoints
     │   ├── agents/                    # intake, thesis_analyst (ToT), evidence (ReAct), advocates, fact_checker, report_writer
@@ -196,7 +197,7 @@ python -m evals.run_evals --mode auto --judge --baselines   # live run with an A
     ├── tests/                         # offline tests (scripted LLM)
     ├── profiles/priya.json            # sample investor profile (fictional persona)
     ├── data/                          # SEC cache (NVDA), simulated peer theses, recorded responses
-    └── research_agent/                # course starter agent, unmodified: the baseline
+    └── research_agent/                # course starter agent, unmodified: the baseline (with its README)
 ```
 
 ## Design history
