@@ -1,136 +1,69 @@
-# Research Agent Starter Template
+# Thesis Check: code
 
-## Overview
+This folder holds Thesis Check: eight agents in one LangGraph workflow that test an investor's stock thesis against SEC filings and return a cited verdict of Intact, Weakening or Broken. The investor confirms the claims at the start and approves the verdict at the end.
 
-This repository is a starter template for the CMU Agentic AI Capstone.
+The [main README](../README.md) covers the problem, the design and the evaluation. This page covers the code and how to run it.
 
-The goal is to build an autonomous research agent that can:
+## Layout
 
-* Generate research queries from a topic
-* Search the web for relevant information
-* Retrieve and process source content
-* Summarize findings from multiple sources
-* Generate a structured research report
-* Optionally use an LLM to enhance report quality
-
-The provided code includes a working project structure and scaffolding to help you get started. Several components contain TODOs and opportunities for enhancement as part of your capstone implementation.
-
-## What You Will Build
-
-As part of this capstone, you are encouraged to:
-
-* Improve research query generation
-* Enhance web search and retrieval strategies
-* Improve source summarization
-* Generate richer research reports
-* Integrate LLM-powered report generation
-* Experiment with agentic workflows and decision-making
-
-## Project Structure
-
-```text
-research_agent/
-├── agent.py              # Research workflow orchestration
-├── cli.py                # Command-line interface
-├── llm_writer.py         # Optional LLM report generation
-├── models.py            # Data models
-├── summarizer.py        # Summarization logic
-└── web_research.py      # Web search and retrieval
-
-tests/
-```
-
-## Files with TODOs
-
-The starter template includes scaffolding and TODOs in:
-
-* `agent.py`
-* `web_research.py`
-* `summarizer.py`
-* `llm_writer.py`
-
-You are encouraged to customize and improve these components as part of your capstone project.
+| Path | What it holds |
+|---|---|
+| `thesis_check/graph.py` | The Supervisor: the LangGraph workflow, its fixed routes and the two human checkpoints |
+| `thesis_check/agents/` | The agents: Intake, Thesis Analyst (Tree-of-Thought), the two evidence agents (ReAct), Bull and Bear, Fact-Checker, Report Writer |
+| `thesis_check/scoring.py` | Claim scoring and the verdict rules, in code |
+| `thesis_check/guardrails.py` | Injection scan, price-claim gate, buy/sell wording check |
+| `thesis_check/mcp_server.py`, `tools.py`, `toolimpl.py` | The MCP server of read-only SEC tools, and its client |
+| `thesis_check/sec_data.py`, `financials.py`, `filings.py` | SEC EDGAR client, XBRL figures, filing download and Chroma search |
+| `thesis_check/llm.py` | Claude calls: structured outputs, tool loop, record and replay, cost cap |
+| `thesis_check/memory.py`, `tracing.py` | SQLite long-term memory; one JSON-lines trace per run |
+| `thesis_check/schemas.py`, `config.py` | Pydantic schemas; models, budgets and thresholds |
+| `thesis_check/cli.py`, `app.py` | Command line and Streamlit page |
+| `demo/` | Offline demo with scripted model answers, plus sample output |
+| `evals/` | Evaluation: scripted cases, live cases, the release-gate baseline and results |
+| `tests/` | Offline tests; no API key needed |
+| `profiles/priya.json` | Sample investor profile (a fictional persona) |
+| `data/` | SEC cache for NVIDIA, simulated peer theses, recorded model responses |
+| `research_agent/` | The course starter agent, unmodified, kept as a baseline ([its README](research_agent/README.md)) |
 
 ## Setup
 
-Create and activate a virtual environment.
-
-Windows:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\activate
-```
-
-Mac/Linux:
+Python 3.12. Run every command from this folder.
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
-Install dependencies:
+## Run without an API key
 
-```powershell
-python -m pip install -r requirements.txt
+These commands run the real workflow, guardrails, Fact-Checker and scoring at no cost. Model answers are scripted and filing passages are synthetic; NVIDIA's XBRL figures are real.
+
+```bash
+python -m demo.offline_demo                                  # Priya's thesis, step by step -> Intact
+python -m demo.offline_demo --scenario trap                  # any of the ten scenarios below
+python -m evals.run_evals --mode scripted --repeat 2 --gate  # the 10-case evaluation and its release gate
+python -m pytest -q                                          # 28 offline tests
+streamlit run thesis_check/app.py                            # web page; choose "scripted demo" mode
 ```
 
-## Run
+Scenarios: `priya`, `growth`, `trap`, `injection`, `price-only`, `no-thesis`, `misread-quote`, `stale-passage`, `invented-number`, `misread-outcome`.
 
-```powershell
-python -m research_agent.cli "Impact of AI on healthcare" --max-sources 8 --output ai_healthcare_report.md
+## Run with Claude and real filings
+
+Create `.env` in the repository root (it is git-ignored):
+
+```bash
+ANTHROPIC_API_KEY=your-key
+SEC_USER_AGENT="Your Name you@example.com"   # SEC asks automated clients for a contact
 ```
 
-## Environment Variables
-
-The project works without an API key using extractive summarization.
-
-To enable LLM-enhanced report generation, create a `.env` file using the provided `.env.example`.
-
-Example:
-
-```env
-OPENAI_API_KEY=
-OPENAI_MODEL=gpt-4.1-mini
-OPENAI_BASE_URL=https://api.openai.com/v1
+```bash
+python -m thesis_check.cli ingest NVDA               # download two years of 10-K, 10-Q and 8-K text; build the index
+python -m thesis_check.cli run --profile priya       # you confirm the claims and approve the verdict
+python -m thesis_check.cli run --ticker NVDA --thesis "Your thesis here" --auto-approve
+python -m thesis_check.cli graph                     # print the agent graph (Mermaid)
 ```
 
-Do not commit API keys to source control.
+Each run writes `report.md`, `trace.jsonl` and `state.json` to `runs/<trace ID>/`, and stops at $5 of model spend. Models and limits are set by the environment variables in [Configuration](../README.md#configuration).
 
-## Output Format
-
-The generated report may include:
-
-* Executive Summary
-* Detailed Findings
-* Sources / References
-
-Depending on your implementation, you may choose to extend the report with additional sections, citations, recommendations, or analysis.
-
-## Tests
-
-```powershell
-python -m pytest tests -q
-```
-
-## Suggested Enhancements
-
-Possible extensions include:
-
-* Better search query generation
-* Improved source ranking and filtering
-* Smarter summarization techniques
-* Citation-aware report generation
-* Multi-agent workflows
-* Additional report formats (PDF, HTML, DOCX)
-* Custom user interfaces
-
-## Notes
-
-* This repository is intended as a starting point, not a completed capstone solution.
-* Multiple implementation approaches are valid.
-* You are encouraged to adapt the architecture to fit your project goals.
-* Review all TODOs before beginning development.
-
-
-
+*Thesis Check is an educational decision-support tool, not financial advice.*
