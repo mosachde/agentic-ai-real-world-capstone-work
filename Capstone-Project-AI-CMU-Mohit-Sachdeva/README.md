@@ -13,6 +13,7 @@ This folder holds the files for grading. The code, the evaluation and every chec
 | [Capstone Final Report - Thesis Check.pdf](Capstone%20Final%20Report%20-%20Thesis%20Check.pdf) | The final report, about 1,300 words, in the ten sections of the 7.1 template: problem and user, goal and scope, architecture, design evolution, implementation, evaluation, safety, limitations and the repository link |
 | [Thesis Check - Architecture.png](Thesis%20Check%20-%20Architecture.png) | The final architecture: eight agents, fixed paths and two human checkpoints |
 | [Thesis Check - Final Presentation.pptx](Thesis%20Check%20-%20Final%20Presentation.pptx) | The 10-slide presentation; the speaker notes hold the full script, about 9 to 10 minutes |
+| [Thesis Check - Final Presentation.pdf](Thesis%20Check%20-%20Final%20Presentation.pdf) | The same 10 slides as a PDF, for viewing without PowerPoint |
 | [Thesis Check - Final Presentation (AI narration).mp4](Thesis%20Check%20-%20Final%20Presentation%20%28AI%20narration%29.mp4) | The presentation video, 9 minutes, 1080p: each slide is shown while a computer voice reads its script from the speaker notes |
 | [Thesis Check - Final Presentation (AI narration).srt](Thesis%20Check%20-%20Final%20Presentation%20%28AI%20narration%29.srt) | Captions for the video |
 | [Video Links for project](Video%20Links%20for%20project) | The video's link, running time and how it was narrated, plus links to two additional explainer videos |
